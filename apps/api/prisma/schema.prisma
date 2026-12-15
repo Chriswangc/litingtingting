@@ -1,0 +1,170 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum ContentType {
+  PROFILE
+  TIMELINE
+  STAGE
+  GALLERY
+  VIDEO
+  QUOTE
+  GUIDE
+  SUPPORT
+  TOPIC
+}
+
+enum MediaRightsStatus {
+  AUTHORIZED
+  PENDING
+  REVOKED
+}
+
+enum MediaStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+model User {
+  id             String          @id @default(uuid()) @db.Uuid
+  email          String          @unique
+  name           String
+  role           Role
+  passwordHash   String
+  active         Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  sessions       Session[]
+  revisions      ContentRevision[]
+  media          MediaAsset[]
+  auditLogs      AuditLog[]
+  settingChanges SiteSetting[]
+}
+
+model Session {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  lastSeen  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model MediaAsset {
+  id             String            @id @default(uuid()) @db.Uuid
+  originalKey    String            @unique
+  filename       String
+  mime           String
+  size           Int
+  width          Int
+  height         Int
+  sha256         String
+  status         MediaStatus       @default(ACTIVE)
+  rightsStatus   MediaRightsStatus
+  rightsHolder   String
+  rightsScope    String
+  rightsEvidence String
+  credit         String
+  caption        String?
+  altText        String
+  tags           String[]          @default([])
+  createdById    String            @db.Uuid
+  createdBy      User              @relation(fields: [createdById], references: [id])
+  derivatives    MediaDerivative[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  archivedAt     DateTime?
+
+  @@index([status, rightsStatus])
+  @@index([sha256])
+}
+
+model MediaDerivative {
+  id        String     @id @default(uuid()) @db.Uuid
+  assetId   String     @db.Uuid
+  asset     MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  format    String
+  width     Int
+  key       String
+  mime      String
+  size      Int
+
+  @@unique([assetId, format, width])
+}
+
+model ContentEntry {
+  id                  String            @id @default(uuid()) @db.Uuid
+  type                ContentType
+  slug                String
+  title               String
+  publishedRevisionId String?           @db.Uuid
+  publishedYear       Int?
+  publishedKind       String?
+  publishedTags       String[]          @default([])
+  archivedAt          DateTime?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  revisions           ContentRevision[]
+
+  @@unique([type, slug])
+  @@index([type, archivedAt])
+}
+
+model ContentRevision {
+  id          String       @id @default(uuid()) @db.Uuid
+  entryId     String       @db.Uuid
+  entry       ContentEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  version     Int
+  data        Json
+  year        Int?
+  kind        String?
+  tags        String[]     @default([])
+  note        String?
+  submittedAt DateTime?
+  publishedAt DateTime?
+  createdById String       @db.Uuid
+  createdBy   User         @relation(fields: [createdById], references: [id])
+  createdAt   DateTime     @default(now())
+
+  @@unique([entryId, version])
+  @@index([entryId, createdAt])
+}
+
+model SiteSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  value       Json
+  isPublic    Boolean  @default(false)
+  updatedById String   @db.Uuid
+  updatedBy   User     @relation(fields: [updatedById], references: [id])
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+}

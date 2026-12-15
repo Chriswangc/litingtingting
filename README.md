@@ -1,0 +1,120 @@
+# 李婷个人站 ｜ LI TING
+
+围绕 SNH48 Team SII 成员李婷（听听）的独立粉丝展示站与内容运营后台。本站不是官方站点，信息以 SNH48 官方发布为准。
+
+项目采用 TypeScript 全栈 Monorepo：
+
+- `apps/web`：Next.js 16 App Router、React、Ant Design 6、TanStack Query。
+- `apps/api`：NestJS 12、Fastify、Prisma、PostgreSQL、Sharp、Argon2。
+- `packages/contracts`：前后端共享的 Zod 内容和接口校验契约。
+- `docker-compose.yml`：Caddy、Web、API、PostgreSQL 与迁移任务。
+
+## 已实现的功能
+
+公开端：
+
+- 首页长篇编辑叙事、人物档案、成长时间轴、公演/舞台详情。
+- 授权图库、图库灯箱、B 站视频索引、语录、新人指南。
+- 只读应援中心与纪念专题。
+- 栏目内按年份、类型、标签筛选；不提供跨栏目搜索。
+- 响应式布局、键盘焦点、跳转链接、减少动态效果模式和 SEO 元数据。
+
+后台：
+
+- 管理员与编辑两种角色，数据库会话与 Argon2id 密码。
+- 不可变内容修订、草稿/提交/发布/下线、历史版本回退。
+- 媒体授权登记、原图私有保存、EXIF 清理、AVIF/WebP/JPEG 多尺寸。
+- 纪念专题、账号、操作审计。
+- 发布后调用受内部令牌保护的 Next.js 缓存刷新接口。
+
+首版没有访客注册、留言墙、公开投稿、评论、收藏、报名、付款或筹款进度字段。应援 schema 使用严格校验，包含金额、收款、报名或名单等未知字段时会被拒绝。
+
+## 本地开发
+
+要求 Node.js 22+、pnpm 12 和 PostgreSQL 17（或直接使用 Docker Compose）。
+
+```bash
+pnpm install
+pnpm --filter @liting/contracts build
+pnpm --filter @liting/api db:generate
+cp apps/api/.env.example apps/api/.env
+pnpm --filter @liting/api exec prisma migrate deploy
+```
+
+创建首位管理员，然后写入初始内容：
+
+```bash
+ADMIN_EMAIL=admin@example.com \
+ADMIN_PASSWORD='至少十二位的长密码' \
+ADMIN_NAME=站长 \
+pnpm admin:create
+
+pnpm db:seed
+```
+
+分别启动 API 与 Next.js：
+
+```bash
+pnpm dev
+```
+
+开发时公开站为 <http://localhost:3000>，后台为 <http://localhost:3000/admin>，API 文档为 <http://localhost:3001/api/docs>。浏览器端使用 `NEXT_PUBLIC_API_URL`，服务端渲染使用 `API_INTERNAL_URL`；本地跨端口开发必须把 API 地址写成与页面相同的 `localhost` 主机名，Cookie 才能按同站规则发送。
+
+首次启动前，请把 `apps/web/.env.example` 中变量写入 `.env.local`，把 `apps/api/.env.example` 写入 `.env`。示例中的 `PUBLIC_MEDIA_URL` 指向本地 API 的媒体路由；Compose 会在运行时把它改为同源 `/media`，由 Caddy 直接提供公开衍生图。
+
+## Docker Compose
+
+```bash
+cp .env.docker.example .env.docker
+# 修改域名、数据库密码、WEB_ORIGIN、SESSION 与 REVALIDATE 密钥
+mkdir -p media/private media/public backups
+docker compose --env-file .env.docker up -d --build
+```
+
+首次创建管理员：
+
+```bash
+docker compose --env-file .env.docker run --rm \
+  -e ADMIN_EMAIL=admin@example.com \
+  -e ADMIN_PASSWORD='至少十二位的长密码' \
+  -e ADMIN_NAME=站长 \
+  api node apps/api/dist/create-admin.js
+```
+
+管理员创建后，可选导入初始档案（已存在的同 slug 内容不会被覆盖）：
+
+```bash
+docker compose --env-file .env.docker run --rm api \
+  ./apps/api/node_modules/.bin/tsx apps/api/prisma/seed.ts
+```
+
+本地没有 TLS 时可把 `SITE_ADDRESS=http://localhost`、`WEB_ORIGIN=http://localhost`、`COOKIE_SECURE=false`，并把 `HTTP_PORT` 设为可用端口。正式域名使用 HTTPS 时保持 `COOKIE_SECURE=true`。
+
+## 内容与授权
+
+- 初始种子只使用需求中提供的身份与成长节点。来源说明会明确标出仍需细化的原始公告，不虚构精确日期；例如只提供月份的“乐曜曲”节点没有写入已发布日期。
+- 人物与舞台页面显示来源 URL、核对日期和编辑说明。
+- 媒体上传必须填写权利人、授权范围、凭证位置、署名与替代文本。
+- 处于 `PENDING`、`REVOKED` 或归档状态的素材不能发布。
+- B 站视频只在点击后加载播放器，不下载或代理视频。
+- 应援信息不展示实时募资数字、金额、付款入口、报名表或个人名单。
+
+部署后可用的图片仍取决于管理员上传的具体授权素材。仓库不包含未经确认的真人照片；首页先以原创噜噜插画、字体和版式完成。
+
+## 验证命令
+
+```bash
+pnpm build
+pnpm typecheck
+pnpm test
+```
+
+更完整的结构、权限边界和运行维护说明见：
+
+- [架构与接口](docs/ARCHITECTURE.md)
+- [内容与授权政策](docs/CONTENT_POLICY.md)
+- [部署、备份与恢复](docs/OPERATIONS.md)
+
+## 设计归属
+
+噜噜是根据“银虎斑缅因猫”设定原创绘制的矢量吉祥物，不冒充真实照片。公开发布时，真人照片、返图、饭绘和素材授权凭证应由站点运营方自行归档并持续维护。

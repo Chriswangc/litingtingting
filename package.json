@@ -1,0 +1,25 @@
+{
+  "name": "liting-fansite",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @liting/api --filter @liting/web dev",
+    "build": "pnpm --filter @liting/contracts build && pnpm --filter @liting/api build && pnpm --filter @liting/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @liting/contracts test && pnpm --filter @liting/api test",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @liting/api db:generate",
+    "db:migrate": "pnpm --filter @liting/api db:migrate",
+    "db:seed": "pnpm --filter @liting/api db:seed",
+    "admin:create": "pnpm --filter @liting/api admin:create"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.2"
+  }
+}

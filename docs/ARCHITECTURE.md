@@ -1,0 +1,86 @@
+# 架构与接口
+
+## 请求路径
+
+生产环境由 Caddy 统一域名：
+
+- `/api/*` 反向代理到 NestJS。
+- `/media/*` 直接读取公开衍生图目录。
+- 其余路径交给 Next.js。
+
+公开 API 与后台 API 同源，因此数据库会话 Cookie 不需要跨站发送。Next.js 服务端通过 Docker 内网访问 API；浏览器后台通过同源 `/api` 访问。
+
+## 内容模型
+
+`ContentEntry` 保存栏目、slug、标题和当前公开修订指针。`ContentRevision` 保存不可变的内容版本、结构化数据、提交/发布时间、年份、类型和标签。
+
+发布时后端会：
+
+1. 使用共享 Zod schema 重新解析修订内容。
+2. 收集所有 `mediaId`、`coverMediaId`、`mediaIds` 等引用。
+3. 确认素材存在、未归档且授权状态为 `AUTHORIZED`。
+4. 在事务中写入修订发布时间与条目的公开指针。
+5. 写审计日志并请求 Next.js 刷新缓存。
+
+编辑可以创建草稿、创建新修订、提交和上传素材；发布、下线、归档、站点配置及账号管理需要管理员。公开接口永远只通过 `publishedRevisionId` 读取版本。
+
+## 公开接口
+
+前缀：`/api/v1/public`
+
+- `GET /site`
+- `GET /home`
+- `GET /profile`
+- `GET /timeline`
+- `GET /stages`、`GET /stages/:slug`
+- `GET /gallery`、`GET /gallery/:slug`
+- `GET /videos`、`GET /videos/:slug`
+- `GET /quotes`
+- `GET /guide`
+- `GET /support`、`GET /support/:slug`
+- `GET /topics/:slug`
+- `GET /sitemap`
+
+列表接口接受 `page`、`pageSize`、`year`、`kind` 和 `tag`。`GET /home` 返回各栏目最新已发布内容及当前专题，减少首页请求数。所有接口都没有写入方法。
+
+## 后台接口
+
+前缀：`/api/v1/admin`，全部要求数据库会话。
+
+- 内容列表、详情、创建、元信息修改、创建修订。
+- 提交修订、发布修订、下线、归档。
+- 素材列表、上传、查看私有原图、归档。
+- 站点设置读写。
+- 管理员创建、调整角色与停用账号。
+- 管理员读取操作记录。
+
+API 文档运行时位于 `/api/docs`。
+
+## 认证与安全
+
+- 密码使用 Argon2id。
+- 浏览器只持有随机会话令牌；数据库只保存其 SHA-256 摘要。
+- Cookie 使用 `HttpOnly`、`SameSite=Lax`，正式 HTTPS 环境启用 `Secure`。
+- 同一 IP 连续失败八次后暂停登录十五分钟。
+- 服务端错误不返回堆栈，输入错误返回结构化字段路径。
+- Caddy 设置 HSTS 由正式 HTTPS 环境接管，并统一增加 `X-Content-Type-Options`、`X-Frame-Options`、Referrer 与 Permissions Policy。
+
+## 媒体
+
+原图保存为随机 ID 的私有文件，仅在后台鉴权路由可读。公开端只得到随机文件名的衍生图：
+
+- 最大 20 MB，只接受静态 JPEG、PNG、WebP、AVIF。
+- Sharp 完整解码并自动旋转，拒绝伪装成图片的文本或脚本。
+- 不把原图与 EXIF/GPS 写入公开目录。
+- 生成 AVIF、WebP、JPEG 的可用宽度版本；小图保留原生宽度。
+- 被已发布内容引用的素材不能直接归档。
+
+## 缓存
+
+公开 API 与页面使用短周期刷新作为兜底。管理员发布或下线后，NestJS 调用 `/api/internal/revalidate`，该路由只接受 `Authorization: Bearer REVALIDATE_SECRET`。
+
+缓存刷新失败不会回滚已经提交的发布事务，操作者会在随后一分钟内看到兜底刷新结果。
+
+## 后续扩展点
+
+访客写入、投稿和社区功能应在新增独立审核域、限流、内容举报与图片重新编码策略后再加入；不应复用管理员 Cookie 或绕过当前只读公开接口。对象存储可将 `MediaService` 的文件写入替换成 S3 兼容实现，数据库和公开 URL 结构无需变化。

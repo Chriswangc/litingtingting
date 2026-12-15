@@ -1,0 +1,11 @@
+**/node_modules
+**/.next
+**/dist
+.git
+.env
+media
+backups
+coverage
+500人名单.json
+
+**/.taste-skill
