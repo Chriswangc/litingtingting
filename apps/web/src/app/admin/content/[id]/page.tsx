@@ -7,6 +7,8 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { contentLabels } from "@liting/contracts";
 import { adminFetch, type AdminUser } from "@/lib/admin";
+import { StageAdminEditor } from "@/components/StageAdminEditor";
+import { VideoAdminEditor } from "@/components/VideoAdminEditor";
 
 type Detail = {
   id: string;
@@ -48,6 +50,8 @@ export default function ContentEditorPage() {
   });
   if (detail.isLoading || !detail.data) return <div className="admin-card">正在读取修订版…</div>;
   const item = detail.data;
+  if (item.type === "STAGE") return <StageAdminEditor id={params.id} />;
+  if (item.type === "VIDEO") return <VideoAdminEditor id={params.id} />;
   return (
     <div>
       <Button className="admin-back-button" type="text" icon={<ArrowLeftOutlined />} onClick={() => router.push("/admin/content")}>返回内容列表</Button>

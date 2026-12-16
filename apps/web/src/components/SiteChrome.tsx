@@ -8,12 +8,20 @@ import { usePathname } from "next/navigation";
 export function SiteChrome({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
   const pathname = usePathname();
   useEffect(() => {
-    if (pathname !== "/") return;
+    if (pathname.startsWith("/admin") || pathname === memorialPath) return;
     const root = document.getElementById("main-content");
     if (!root) return;
     let disposed = false;
     let cleanup: (() => void) | undefined;
+    let safety = 0;
     const load = (url: string) => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url);
+    const html = document.documentElement;
+
+    // Arm the entrance before the cached module runs. The head script only does this once
+    // for the first document; client-side page changes need a fresh entrance window.
+    html.classList.remove("m-enter-done");
+    html.classList.add("m-enter");
+    safety = window.setTimeout(() => html.classList.add("m-enter-done"), 700);
 
     async function mount(page: HTMLElement) {
       const [motion, moments] = await Promise.all([
@@ -32,6 +40,7 @@ export function SiteChrome({ children, footer }: { children: React.ReactNode; fo
     void mount(root).catch((error) => console.warn("无法加载页面动效", error));
     return () => {
       disposed = true;
+      window.clearTimeout(safety);
       cleanup?.();
       delete document.documentElement.dataset.ready;
     };

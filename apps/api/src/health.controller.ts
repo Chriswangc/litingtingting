@@ -7,7 +7,16 @@ export class HealthController {
 
   @Get()
   async health() {
+    const startedAt = performance.now();
     await this.prisma.$queryRaw`SELECT 1`;
-    return { ok: true, service: "liting-api", timestamp: new Date().toISOString() };
+    const memory = process.memoryUsage();
+    return {
+      ok: true,
+      service: "liting-api",
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.round(process.uptime()),
+      databaseLatencyMs: Math.round((performance.now() - startedAt) * 10) / 10,
+      memoryRssMb: Math.round(memory.rss / 1024 / 1024),
+    };
   }
 }

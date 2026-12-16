@@ -6,10 +6,21 @@
 2. 复制 `.env.docker.example` 为 `.env.docker`，替换所有口令与 32 位以上随机缓存密钥。
 3. 把 `SITE_ADDRESS`、`WEB_ORIGIN` 与 `NEXT_PUBLIC_SITE_URL` 设置为实际 HTTPS 域名。
 4. 创建 `media/private`、`media/public` 与 `backups`。
-5. 执行 `docker compose --env-file .env.docker up -d --build`。
-6. 用 `docker compose --env-file .env.docker run --rm -e ... api node apps/api/dist/create-admin.js` 创建第一位管理员。
-7. 需要初始档案时运行 `docker compose --env-file .env.docker run --rm api ./apps/api/node_modules/.bin/tsx apps/api/prisma/seed.ts`；种子不会覆盖同 slug 的已有内容。
-8. 登录 `/admin`，上传第一张已授权素材，再发布内容。
+5. 先启动数据库和 API：`docker compose --env-file .env.docker up -d --build db api`。
+6. 从运行中的 API 导出公开内容快照：
+   ```bash
+   docker compose --env-file .env.docker run --rm --no-deps \
+     -e PUBLIC_API_URL=http://api:3001/api/v1 \
+     -e PUBLIC_SNAPSHOT_OUTPUT=/out/public-content-snapshot.json \
+     -v "$PWD/apps/web:/out" \
+     api node_modules/.bin/tsx apps/api/scripts/export-public-snapshot.ts
+   ```
+7. 使用该快照构建并启动 Web：`docker compose --env-file .env.docker up -d --build web caddy`。
+8. 用 `docker compose --env-file .env.docker run --rm -e ... api node apps/api/dist/create-admin.js` 创建第一位管理员。
+9. 需要初始档案时运行 `docker compose --env-file .env.docker run --rm api ./apps/api/node_modules/.bin/tsx apps/api/prisma/seed.ts`；种子不会覆盖同 slug 的已有内容。
+10. 登录 `/admin`，上传第一张已授权素材，再发布内容。
+
+公开页面使用 10 分钟后备刷新的 ISR。首次构建必须提供内容快照，否则构建会直接失败，避免把空页冻结进镜像。Web 缓存目录挂载在 `web_cache` 卷中；重建 Web 镜像后普通访问仍直接读取 ISR 产物。内容快照只是构建产物，数据库仍是唯一内容源。
 
 如果部署在需要 ICP 备案的中国大陆主机，域名和公网入口应先完成相应备案。站点没有依赖任何海外运行时分析服务；B 站播放器只在访客点击视频后连接。
 
@@ -22,6 +33,16 @@ curl -fsS https://example.com/api/v1/public/site
 ```
 
 API 容器健康检查会执行真实 PostgreSQL 查询。Caddy、Web 与 API 都设置自动重启。
+
+健康接口同时返回运行时长、数据库查询延迟和常驻内存，可用于轻量监控：
+
+```bash
+curl -fsS https://example.com/api/v1/health
+curl -sI https://example.com/stages
+curl -sI https://example.com/videos
+```
+
+公开页面由 Next.js ISR 提供。响应中的 `X-Nextjs-Cache` 可区分 `HIT`、`MISS` 与后台再生成，`Cache-Control` 中的 `s-maxage=600` 表示十分钟后备刷新周期。后台发布和批量同步会主动失效 `public-content` 标签，不需要等待该周期。
 
 ## 每日备份
 

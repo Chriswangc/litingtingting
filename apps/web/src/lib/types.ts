@@ -1,4 +1,4 @@
-import type { ContentData, ContentType } from "@liting/contracts";
+import type { ContentData, ContentType, SupportCenterConfig } from "@liting/contracts";
 
 export type MediaView = {
   id: string;
@@ -28,6 +28,37 @@ export type PublicList<T extends ContentItem = ContentItem> = {
   page: number;
   pageSize: number;
   facets: { years: number[]; types: string[]; tags: string[] };
+};
+
+export type SupportCenterData = SupportCenterConfig;
+
+export type TimelineImage = {
+  id: string;
+  width: number;
+  height: number;
+  altText: string;
+  credit: string;
+  derivatives: Array<{ format: string; width: number; mime: string; url: string }>;
+};
+
+export type TimelineEvent = {
+  id: string;
+  anchor: string;
+  date: string;
+  year: number;
+  dayOrder: number;
+  category: "出道" | "舞台" | "升格" | "荣誉" | "作品" | "活动";
+  title: string;
+  summary: string;
+  sourceUrl: string;
+  sourceCheckedAt: string;
+  media: TimelineImage | null;
+};
+
+export type TimelineChronology = {
+  items: TimelineEvent[];
+  years: Array<{ year: number; anchor: string; firstEventAnchor: string; count: number }>;
+  range: { from: string; to: string } | null;
 };
 
 export type SiteData = {

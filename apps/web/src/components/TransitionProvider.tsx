@@ -70,12 +70,18 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     if (phase === "rest") return;
     const html = document.documentElement;
-    const old = html.style.overflow;
+    const body = document.body;
+    const oldOverflow = html.style.overflow;
+    const oldPadding = body.style.paddingRight;
+    const scrollbar = window.innerWidth - html.clientWidth;
+    const currentPadding = Number.parseFloat(getComputedStyle(body).paddingRight) || 0;
+    if (scrollbar > 0) body.style.paddingRight = `${currentPadding + scrollbar}px`;
     html.style.overflow = "hidden";
     const content = document.querySelectorAll<HTMLElement>("#main-content,.site-footer");
     content.forEach((element) => (element.inert = true));
     return () => {
-      html.style.overflow = old;
+      html.style.overflow = oldOverflow;
+      body.style.paddingRight = oldPadding;
       content.forEach((element) => (element.inert = false));
     };
   }, [phase === "rest"]);

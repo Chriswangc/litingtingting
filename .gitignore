@@ -15,6 +15,7 @@ media/
 backups/
 apps/api/prisma/dev.db
 500人名单.json
+apps/web/public-content-snapshot.json
 
 .taste-skill/
 .idea/

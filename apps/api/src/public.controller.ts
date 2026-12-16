@@ -2,7 +2,7 @@ import { Controller, Get, NotFoundException, Param, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import { PrismaService } from "./prisma.service.js";
 import { ContentService } from "./content/content.service.js";
-import type { ContentType } from "@liting/contracts";
+import { defaultSupportCenterConfig, supportCenterSchema, type ContentType } from "@liting/contracts";
 
 const DEFAULT_SITE = {
   name: "李婷个人站 ｜ LI TING",
@@ -70,6 +70,26 @@ export class PublicController {
   @Get("sitemap")
   sitemap() {
     return this.content.publicSitemap();
+  }
+
+  @Get("timeline/chronology")
+  timelineChronology() {
+    return this.content.publicTimelineChronology();
+  }
+
+  @Get("support-center")
+  async supportCenter() {
+    const setting = await this.prisma.siteSetting.findUnique({ where: { key: "supportCenter" } });
+    if (!setting?.isPublic) return defaultSupportCenterConfig;
+    const result = supportCenterSchema.safeParse(setting.value);
+    if (!result.success) return defaultSupportCenterConfig;
+    return {
+      ...result.data,
+      groups: result.data.groups.map((group) => ({
+        ...group,
+        accounts: group.accounts.filter((account) => account.enabled),
+      })),
+    };
   }
 
   @Get(":type/:slug")

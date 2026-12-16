@@ -266,6 +266,9 @@ body:has(.album-hero) {
   html:not([data-motion="off"]) .sleeve-disc .pressing {
     animation: disc-out 0.84s 0.08s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
+  html:not([data-motion="off"]) .sleeve-disc.is-peeking {
+    animation: disc-peek 0.92s cubic-bezier(0.22, 0.8, 0.2, 1);
+  }
   html:not([data-motion="off"]) .guitar-cutout img {
     animation: portrait-in 0.72s 0.19s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
@@ -273,6 +276,18 @@ body:has(.album-hero) {
 @keyframes disc-out {
   from {
     transform: translateX(-24%) rotate(-20deg);
+  }
+}
+@keyframes disc-peek {
+  0%,
+  100% {
+    transform: none;
+  }
+  38% {
+    transform: translateX(4%) rotate(12deg);
+  }
+  54% {
+    transform: translateX(3%) rotate(7deg);
   }
 }
 @keyframes portrait-in {
@@ -844,6 +859,104 @@ html[data-motion] .spread a.more {
 .chapter-topic .btn {
   margin-top: 44px;
   min-height: 54px;
+}
+.album-hero,
+.spread {
+  --pointer-x: 0;
+  --pointer-y: 0;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .album-hero .lp-art,
+  .album-hero .signature,
+  .album-hero .lead-out,
+  .chapter-profile .portrait-print,
+  .chapter-timeline .year-photo img,
+  .chapter-timeline .year-type,
+  .chapter-stage .stage-print,
+  .chapter-gallery .contact-sheet > div,
+  .chapter-videos .video-print,
+  .chapter-videos .video-print img,
+  .chapter-videos .video-print b,
+  .chapter-quotes .words-print,
+  .chapter-quotes .sound-wave,
+  .chapter-guide .guide-print,
+  .chapter-guide .step-label,
+  .chapter-support .support-print,
+  .chapter-support .support-print img,
+  .chapter-support .support-print svg,
+  .chapter-topic .ticket-plate,
+  .chapter-topic .ticket-backdrop {
+    transition: transform 420ms cubic-bezier(0.22, 0.8, 0.2, 1);
+  }
+  .album-hero .lp-art {
+    transform: translate(calc(var(--pointer-x) * 9px), calc(var(--pointer-y) * 6px));
+  }
+  .album-hero .signature {
+    transform: translate(calc(var(--pointer-x) * 5px), calc(var(--pointer-y) * 4px));
+  }
+  .album-hero .lead-out {
+    transform: translate(calc(var(--pointer-x) * -4px), calc(var(--pointer-y) * -2px));
+  }
+  .chapter-profile .portrait-print {
+    transform: translate(calc(var(--pointer-x) * 8px), calc(var(--pointer-y) * 6px));
+  }
+  .chapter-timeline .year-photo img {
+    transform: translate(calc(var(--pointer-x) * 7px), calc(var(--pointer-y) * 5px));
+  }
+  .chapter-timeline .year-type {
+    transform: translate(calc(var(--pointer-x) * -10px), calc(var(--pointer-y) * -6px));
+  }
+  .chapter-stage .stage-print {
+    transform: translate(calc(var(--pointer-x) * 8px), calc(var(--pointer-y) * 6px));
+  }
+  .chapter-gallery .contact-sheet > :nth-child(1) {
+    transform: translate(calc(var(--pointer-x) * 10px), calc(var(--pointer-y) * 6px));
+  }
+  .chapter-gallery .contact-sheet > :nth-child(2) {
+    transform: translate(calc(var(--pointer-x) * -7px), calc(var(--pointer-y) * -5px));
+  }
+  .chapter-gallery .contact-sheet > :nth-child(3) {
+    transform: translate(calc(var(--pointer-x) * 6px), calc(var(--pointer-y) * -4px));
+  }
+  .chapter-videos .video-print {
+    transform: translate(calc(var(--pointer-x) * 7px), calc(var(--pointer-y) * 5px));
+  }
+  .chapter-videos .video-print img {
+    transform: translate(calc(var(--pointer-x) * -5px), calc(var(--pointer-y) * -3px));
+  }
+  .chapter-videos .video-print b {
+    transform: translate(calc(var(--pointer-x) * 4px), calc(var(--pointer-y) * 2px));
+  }
+  .chapter-quotes .words-print {
+    transform: translate(calc(var(--pointer-x) * -7px), calc(var(--pointer-y) * -4px));
+  }
+  .chapter-quotes .sound-wave {
+    transform: translate(calc(var(--pointer-x) * 6px), calc(var(--pointer-y) * 4px));
+  }
+  .chapter-guide .guide-print {
+    transform: translate(calc(var(--pointer-x) * 7px), calc(var(--pointer-y) * 5px));
+  }
+  .chapter-guide article:nth-child(odd) .step-label {
+    transform: translate(calc(var(--pointer-x) * -9px), calc(var(--pointer-y) * -4px));
+  }
+  .chapter-guide article:nth-child(even) .step-label {
+    transform: translate(calc(var(--pointer-x) * 9px), calc(var(--pointer-y) * 4px));
+  }
+  .chapter-support .support-print {
+    transform: translate(calc(var(--pointer-x) * 8px), calc(var(--pointer-y) * 5px));
+  }
+  .chapter-support .support-print img {
+    transform: translate(calc(var(--pointer-x) * -6px), calc(var(--pointer-y) * -4px));
+  }
+  .chapter-support .support-print svg {
+    transform: translate(calc(var(--pointer-x) * 5px), calc(var(--pointer-y) * 3px));
+  }
+  .chapter-topic .ticket-plate {
+    transform: translate(calc(var(--pointer-x) * 5px), calc(var(--pointer-y) * 4px));
+  }
+  .chapter-topic .ticket-backdrop {
+    transform: translate(calc(var(--pointer-x) * -7px), calc(var(--pointer-y) * -5px));
+  }
 }
 .site-footer {
   padding: 64px 0 148px;

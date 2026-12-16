@@ -3,7 +3,15 @@
 import { useEffect, useRef, type ReactNode } from "react";
 
 // Measure the stationary page header, never the layers being translated.
-export function PhotoDepth({ className, children }: { className: string; children: ReactNode }) {
+export function PhotoDepth({
+  className,
+  children,
+  enter = false,
+}: {
+  className: string;
+  children: ReactNode;
+  enter?: boolean;
+}) {
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = frame.current;
@@ -50,7 +58,7 @@ export function PhotoDepth({ className, children }: { className: string; childre
   }, []);
 
   return (
-    <div className={className + " photo-depth"} ref={frame}>
+    <div className={className + " photo-depth"} data-enter-media={enter ? "" : undefined} ref={frame}>
       {children}
     </div>
   );

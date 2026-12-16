@@ -37,6 +37,224 @@ const mediaId = z.string().uuid().nullable().optional();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "日期须为 YYYY-MM-DD");
 const safeUrl = z.string().url().max(1000);
 const tagList = z.array(z.string().trim().min(1).max(30)).max(20).default([]);
+const bilibiliBvidPattern = /^BV[1-9A-HJ-NP-Za-km-z]{10}$/;
+const publicWebUrl = safeUrl.refine((value) => {
+  const protocol = new URL(value).protocol;
+  return protocol === "https:" || protocol === "http:";
+}, "只支持 HTTP 或 HTTPS 网页链接");
+
+export const supportCenterPlatforms = [
+  { value: "WEIBO", label: "微博" },
+  { value: "BILIBILI", label: "哔哩哔哩" },
+  { value: "DOUYIN", label: "抖音" },
+  { value: "XIAOHONGSHU", label: "小红书" },
+  { value: "WECHAT", label: "微信公众号" },
+  { value: "WEBSITE", label: "官方网站" },
+  { value: "OTHER", label: "其他平台" },
+] as const;
+export const supportCenterPlatformSchema = z.enum(
+  supportCenterPlatforms.map((platform) => platform.value) as [
+    "WEIBO",
+    "BILIBILI",
+    "DOUYIN",
+    "XIAOHONGSHU",
+    "WECHAT",
+    "WEBSITE",
+    "OTHER",
+  ],
+);
+export type SupportCenterPlatform = z.infer<typeof supportCenterPlatformSchema>;
+
+export const supportCenterPlatformLabels = Object.fromEntries(
+  supportCenterPlatforms.map((platform) => [platform.value, platform.label]),
+) as Record<SupportCenterPlatform, string>;
+
+export const supportCenterGroupIds = ["fanclub", "idol"] as const;
+export const supportCenterGroupSchema = z.enum(supportCenterGroupIds);
+export type SupportCenterGroupId = z.infer<typeof supportCenterGroupSchema>;
+
+const supportCenterAccountSchema = z
+  .object({
+    id: z.string().uuid(),
+    platform: supportCenterPlatformSchema,
+    name: z.string().trim().min(1, "填写账号显示名").max(40),
+    handle: z.string().trim().max(80).default(""),
+    url: publicWebUrl,
+    note: z.string().trim().max(140).default(""),
+    isPrimary: z.boolean().default(false),
+    checkedAt: isoDate,
+    enabled: z.boolean().default(true),
+  })
+  .strict();
+export type SupportCenterAccount = z.infer<typeof supportCenterAccountSchema>;
+
+const supportCenterGroupConfigSchema = z
+  .object({
+    id: supportCenterGroupSchema,
+    title: z.string().trim().min(2).max(30),
+    description: z.string().trim().min(8).max(120),
+    accounts: z.array(supportCenterAccountSchema).max(24).default([]),
+  })
+  .strict()
+  .superRefine((group, context) => {
+    if (group.accounts.filter((account) => account.isPrimary).length > 1) {
+      context.addIssue({
+        code: "custom",
+        path: ["accounts"],
+        message: "每个分组最多只能设置一个一号链接",
+      });
+    }
+  });
+
+export const supportCenterSchema = z
+  .object({
+    version: z.literal(1),
+    eyebrow: z.string().trim().min(2).max(30),
+    title: z.string().trim().min(2).max(80),
+    lead: z.string().trim().min(12).max(240),
+    notice: z.string().trim().min(12).max(260),
+    primaryActionLabel: z.string().trim().min(2).max(24),
+    groups: z
+      .array(supportCenterGroupConfigSchema)
+      .length(2, "需要保留应援会和偶像两组入口")
+      .superRefine((groups, context) => {
+        const ids = new Set(groups.map((group) => group.id));
+        if (!ids.has("fanclub") || !ids.has("idol")) {
+          context.addIssue({
+            code: "custom",
+            message: "入口分组必须包含应援会和偶像",
+          });
+        }
+      })
+      .transform((groups) =>
+        [...groups].sort(
+          (a, b) =>
+            supportCenterGroupIds.indexOf(a.id) -
+            supportCenterGroupIds.indexOf(b.id),
+        ),
+      ),
+  })
+  .strict();
+export type SupportCenterConfig = z.infer<typeof supportCenterSchema>;
+
+export const defaultSupportCenterConfig: SupportCenterConfig = {
+  version: 1,
+  eyebrow: "应援中心",
+  title: "应援中心与公开账号",
+  lead: "先找到应援会与李婷的公开账号，再核对公告和活动。每个入口都列出平台、账号名与核对日期。",
+  notice:
+    "请以已核对账号发布的原公告为准。本站不提供付款、报名、收款码或个人名单。",
+  primaryActionLabel: "查看公开账号",
+  groups: [
+    {
+      id: "fanclub",
+      title: "应援会媒体矩阵",
+      description: "集中列出应援会公开账号与一号链接，参与前先核对账号名。",
+      accounts: [],
+    },
+    {
+      id: "idol",
+      title: "李婷的媒体矩阵",
+      description: "按平台整理李婷相关的公开账号与官方页面。",
+      accounts: [],
+    },
+  ],
+};
+
+export function normalizeBilibiliPlayerUrl(input: string) {
+  const value = input.trim();
+  if (!value) return null;
+
+  let candidate = value;
+  if (/^<iframe\b/i.test(value)) {
+    const match = value.match(
+      /^<iframe\b[^>]*?\s+src\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/i,
+    );
+    candidate = match?.[1] ?? match?.[2] ?? match?.[3] ?? "";
+  }
+  candidate = candidate.replaceAll("&amp;", "&");
+  if (!candidate) return null;
+
+  let url: URL;
+  try {
+    url = new URL(
+      candidate.startsWith("//") ? `https:${candidate}` : candidate,
+    );
+  } catch {
+    return null;
+  }
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.hostname !== "player.bilibili.com" ||
+    url.port ||
+    url.username ||
+    url.password ||
+    url.pathname !== "/player.html"
+  ) {
+    return null;
+  }
+
+  const source = url.searchParams;
+  const bvid = source.get("bvid")?.trim() || "";
+  const aid = source.get("aid")?.trim() || "";
+  if (bvid && !bilibiliBvidPattern.test(bvid)) return null;
+  if (aid && !/^\d+$/.test(aid)) return null;
+  if (!bvid && !aid) return null;
+
+  const params = new URLSearchParams();
+  params.set("isOutside", "true");
+  params.set("autoplay", "0");
+  if (bvid) params.set("bvid", bvid);
+  if (aid) params.set("aid", aid);
+  for (const key of ["cid", "p", "page"] as const) {
+    const parameter = source.get(key)?.trim();
+    if (parameter && /^\d+$/.test(parameter)) params.set(key, parameter);
+  }
+  for (const key of [
+    "danmaku",
+    "high_quality",
+    "as_wide",
+    "muted",
+    "poster",
+  ] as const) {
+    const parameter = source.get(key)?.trim();
+    if (parameter === "0" || parameter === "1") params.set(key, parameter);
+  }
+  return `https://player.bilibili.com/player.html?${params.toString()}`;
+}
+
+export function bilibiliPlaybackUrl(
+  input: string,
+  options: { muted?: boolean } = {},
+) {
+  const normalized = normalizeBilibiliPlayerUrl(input);
+  if (!normalized) return null;
+  const url = new URL(normalized);
+  url.searchParams.set("autoplay", "1");
+  url.searchParams.set("muted", options.muted === false ? "0" : "1");
+  url.searchParams.set("high_quality", "1");
+  url.searchParams.set("danmaku", "0");
+  url.searchParams.set("poster", "0");
+  return url.toString();
+}
+
+const bilibiliPlayerUrl = z
+  .string()
+  .trim()
+  .max(2500)
+  .transform((value, context) => {
+    const normalized = normalizeBilibiliPlayerUrl(value);
+    if (!normalized) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "请粘贴哔哩哔哩 player.bilibili.com 的 iframe 代码或播放器地址",
+      });
+      return z.NEVER;
+    }
+    return normalized;
+  });
+
 const sourceFields = {
   sourceUrl: safeUrl,
   sourceCheckedAt: isoDate,
@@ -68,6 +286,7 @@ const timelineSchema = z
   .object({
     date: isoDate,
     year: z.number().int().min(2000).max(2100),
+    dayOrder: z.number().int().min(-999).max(999).default(0),
     category: z.enum(["出道", "舞台", "升格", "荣誉", "作品", "活动"]),
     title: z.string().trim().min(2).max(100),
     summary: z.string().trim().min(10).max(800),
@@ -91,6 +310,20 @@ const stageSchema = z
     coverMediaId: mediaId,
     mediaIds: z.array(z.string().uuid()).max(30).default([]),
     videoIds: z.array(z.string().uuid()).max(20).default([]),
+    clips: z
+      .array(
+        z
+          .object({
+            title: z.string().trim().min(1).max(120),
+            playerUrl: bilibiliPlayerUrl,
+            credit: z.string().trim().max(120).optional(),
+            note: z.string().trim().max(500).optional(),
+            sourceUrl: safeUrl.optional(),
+          })
+          .strict(),
+      )
+      .max(20)
+      .default([]),
     tags: tagList,
     ...sourceFields,
   })
@@ -125,10 +358,15 @@ export const videoSchema = z
   .object({
     date: isoDate,
     year: z.number().int().min(2000).max(2100),
+    month: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "月份须为 YYYY-MM")
+      .optional(),
     title: z.string().trim().min(2).max(120),
-    kind: z.enum(["官方直拍", "官方切片", "粉丝二创"]),
+    kind: z.enum(["直播回放", "直播切片", "官方直拍", "官方切片", "粉丝二创"]),
     platform: z.literal("bilibili"),
     bvid: z.string().regex(/^BV[1-9A-HJ-NP-Za-km-z]{10}$/),
+    playerUrl: bilibiliPlayerUrl.optional(),
     sourceUrl: safeUrl,
     song: z.string().trim().max(80).optional(),
     production: z.string().trim().max(100).optional(),
@@ -169,7 +407,7 @@ export const supportSchema = z
   .object({
     date: isoDate,
     year: z.number().int().min(2000).max(2100),
-    kind: z.enum(["应援公告", "教程指引", "公开成果"]),
+    kind: z.enum(["应援公告", "活动公告", "教程指引", "公开成果"]),
     state: z.enum(["进行中", "已归档"]),
     title: z.string().trim().min(2).max(120),
     summary: z.string().trim().min(10).max(1200),
@@ -259,6 +497,61 @@ export const settingSchema = z.object({
   value: z.record(z.string(), z.unknown()),
   isPublic: z.boolean().default(false),
 });
+
+export const stageSourceConfigSchema = z
+  .object({
+    kind: z.enum(["season", "series", "collection", "supplemental"]),
+    mid: z.number().int().positive(),
+    id: z.number().int().positive().optional(),
+    name: z.string().trim().min(1).max(100),
+    production: z.string().trim().min(1).max(100),
+    pageUrl: safeUrl,
+    bvids: z.array(z.string().regex(bilibiliBvidPattern)).max(100).optional(),
+    tag: z.string().trim().max(30).optional(),
+    enabled: z.boolean().default(true),
+  })
+  .strict()
+  .superRefine((source, context) => {
+    if (source.kind === "supplemental" && !source.bvids?.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["bvids"],
+        message: "补充来源至少需要一个 BV 号",
+      });
+    }
+    if (source.kind !== "supplemental" && !source.id) {
+      context.addIssue({
+        code: "custom",
+        path: ["id"],
+        message: "合集、系列或专题来源必须填写 id",
+      });
+    }
+  });
+
+export const videoSourceConfigSchema = z
+  .object({
+    kind: z.enum(["collection", "series"]),
+    mid: z.number().int().positive(),
+    id: z.number().int().positive(),
+    name: z.string().trim().min(1).max(100),
+    month: z
+      .string()
+      .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "月份须为 YYYY-MM")
+      .optional(),
+    enabled: z.boolean().default(true),
+  })
+  .strict();
+
+export const bilibiliSourcesSchema = z
+  .object({
+    stages: z.array(stageSourceConfigSchema).max(100),
+    videos: z.array(videoSourceConfigSchema).max(100),
+  })
+  .strict();
+
+export type StageSourceConfig = z.infer<typeof stageSourceConfigSchema>;
+export type VideoSourceConfig = z.infer<typeof videoSourceConfigSchema>;
+export type BilibiliSourcesSetting = z.infer<typeof bilibiliSourcesSchema>;
 
 export type PublicContentItem = {
   id: string;

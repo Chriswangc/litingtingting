@@ -62,7 +62,27 @@ function deriveFilters(type: ContentType, data: ContentData) {
     (typeof record.appearance === "string" && record.appearance) ||
     null;
   const tags = Array.isArray(record.tags) ? record.tags.filter((tag): tag is string => typeof tag === "string") : [];
+  if (type === "VIDEO" && typeof record.month === "string" && !tags.includes(record.month)) {
+    tags.push(record.month);
+  }
   return { year, kind, tags };
+}
+
+type TimelineSortValue = {
+  date: string;
+  dayOrder: number;
+  createdAt: string;
+  id: string;
+};
+
+export function sortTimelineEntries<T extends TimelineSortValue>(entries: T[]): T[] {
+  return [...entries].sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.dayOrder - b.dayOrder ||
+      a.createdAt.localeCompare(b.createdAt) ||
+      a.id.localeCompare(b.id),
+  );
 }
 
 @Injectable()
@@ -140,6 +160,79 @@ export class ContentService {
         types: [...new Set(allPublic.map((entry) => entry.publishedKind).filter((value): value is string => Boolean(value)))],
         tags: [...new Set(allPublic.flatMap((entry) => entry.publishedTags))].sort((a, b) => a.localeCompare(b, "zh-CN")),
       },
+    };
+  }
+
+  async publicTimelineChronology() {
+    const entries = await this.prisma.contentEntry.findMany({
+      where: {
+        type: "TIMELINE",
+        archivedAt: null,
+        publishedRevisionId: { not: null },
+      },
+      select: { id: true, publishedRevisionId: true, createdAt: true },
+    });
+    if (!entries.length) return { items: [], years: [], range: null };
+
+    const revisions = await this.prisma.contentRevision.findMany({
+      where: { id: { in: entries.map((entry) => entry.publishedRevisionId!).filter(Boolean) } },
+      select: { id: true, data: true },
+    });
+    const revisionsById = new Map(revisions.map((revision) => [revision.id, revision]));
+    const events = entries.flatMap((entry) => {
+      const revision = entry.publishedRevisionId ? revisionsById.get(entry.publishedRevisionId) : undefined;
+      if (!revision) return [];
+      const data = parseContentData("TIMELINE", revision.data);
+      return [{
+        id: entry.id,
+        anchor: `event-${entry.id}`,
+        date: data.date,
+        year: Number(data.date.slice(0, 4)),
+        dayOrder: data.dayOrder,
+        category: data.category,
+        title: data.title,
+        summary: data.summary,
+        sourceUrl: data.sourceUrl,
+        sourceCheckedAt: data.sourceCheckedAt,
+        mediaId: data.mediaId || null,
+        createdAt: entry.createdAt.toISOString(),
+      }];
+    });
+    const sorted = sortTimelineEntries(events);
+    if (!sorted.length) return { items: [], years: [], range: null };
+    const publicMedia = await this.media.publicByIds(
+      sorted.flatMap((event) => (event.mediaId ? [event.mediaId] : [])),
+    );
+    const mediaById = new Map(publicMedia.map((media) => [media.id, media]));
+    const items = sorted.map(({ mediaId, createdAt: _createdAt, ...event }) => {
+      const media = mediaId ? mediaById.get(mediaId) : undefined;
+      return {
+        ...event,
+        media: media
+          ? {
+              id: media.id,
+              width: media.width,
+              height: media.height,
+              altText: media.altText,
+              credit: media.credit,
+              derivatives: media.derivatives,
+            }
+          : null,
+      };
+    });
+    const years = [...new Set(items.map((item) => item.year))].map((year) => {
+      const first = items.find((item) => item.year === year)!;
+      return {
+        year,
+        anchor: `year-${year}`,
+        firstEventAnchor: first.anchor,
+        count: items.filter((item) => item.year === year).length,
+      };
+    });
+    return {
+      items,
+      years,
+      range: { from: items[0]!.date, to: items.at(-1)!.date },
     };
   }
 
@@ -286,6 +379,7 @@ export class ContentService {
       this.prisma.contentEntry.update({
         where: { id: entry.id },
         data: {
+          ...(entry.type === "TIMELINE" || entry.type === "STAGE" ? { title: (data as { title: string }).title } : {}),
           publishedRevisionId: revision.id,
           publishedYear: revision.year,
           publishedKind: revision.kind,
@@ -295,7 +389,7 @@ export class ContentService {
       }),
     ]);
     await this.audit.write(actor, "content.publish", "ContentEntry", entry.id, { revisionId: revision.id, note: body.note }, ip);
-    await this.revalidation.revalidate(["/", "/"+this.pathForType(entry.type), "/sitemap.xml"]);
+    await this.revalidation.revalidate(this.pathsForEntry(entry.type, entry.slug));
     return { ok: true, publishedRevisionId: revision.id };
   }
 
@@ -307,7 +401,7 @@ export class ContentService {
       data: { publishedRevisionId: null, publishedYear: null, publishedKind: null, publishedTags: [] },
     });
     await this.audit.write(actor, "content.unpublish", "ContentEntry", entryId, undefined, ip);
-    await this.revalidation.revalidate(["/", "/"+this.pathForType(entry.type), "/sitemap.xml"]);
+    await this.revalidation.revalidate(this.pathsForEntry(entry.type, entry.slug));
     return { ok: true };
   }
 
@@ -319,7 +413,7 @@ export class ContentService {
       data: { archivedAt: new Date(), publishedRevisionId: null, publishedYear: null, publishedKind: null, publishedTags: [] },
     });
     await this.audit.write(actor, "content.archive", "ContentEntry", entryId, undefined, ip);
-    await this.revalidation.revalidate(["/", "/"+this.pathForType(entry.type), "/sitemap.xml"]);
+    await this.revalidation.revalidate(this.pathsForEntry(entry.type, entry.slug));
     return { ok: true };
   }
 
@@ -336,6 +430,12 @@ export class ContentService {
       TOPIC: "topics",
     };
     return map[type];
+  }
+
+  private pathsForEntry(type: ContentType, slug: string) {
+    const listPath = `/${this.pathForType(type)}`;
+    const detailTypes: ContentType[] = ["STAGE", "GALLERY", "SUPPORT", "TOPIC"];
+    return ["/", listPath, ...(detailTypes.includes(type) ? [`${listPath}/${slug}`] : []), "/sitemap.xml"];
   }
 }
 

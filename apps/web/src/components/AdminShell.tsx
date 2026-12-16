@@ -5,6 +5,7 @@ import {
   AuditOutlined,
   CloseOutlined,
   FileTextOutlined,
+  HistoryOutlined,
   LogoutOutlined,
   MenuOutlined,
   PictureOutlined,
@@ -22,6 +23,7 @@ const { Sider, Header, Content } = Layout;
 const menu = [
   { key: "/admin", icon: <AppstoreOutlined />, label: "工作台" },
   { key: "/admin/content", icon: <FileTextOutlined />, label: "内容与发布" },
+  { key: "/admin/timeline", icon: <HistoryOutlined />, label: "成长时间轴" },
   { key: "/admin/media", icon: <PictureOutlined />, label: "授权媒体库" },
   { key: "/admin/settings", icon: <SettingOutlined />, label: "站点配置" },
   { key: "/admin/users", icon: <TeamOutlined />, label: "账号与权限" },

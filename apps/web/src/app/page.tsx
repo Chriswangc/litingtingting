@@ -3,7 +3,8 @@ import { Arrow } from "@/components/ArchiveArt";
 import { MediaImage } from "@/components/MediaImage";
 import { MemorialTicket, ticketStyles } from "@/components/MemorialTicket";
 import { Portrait } from "@/components/Portrait";
-import { Vinyl } from "@/components/Vinyl";
+import { HeroVinyl } from "@/components/HeroVinyl";
+import { HomePointerDepth } from "@/components/HomePointerDepth";
 import { getHome } from "@/lib/api";
 import { asRecord, formatDate, itemHref, list, text } from "@/lib/data";
 import { PhotoDepth } from "@/components/PhotoDepth";
@@ -12,7 +13,7 @@ import { ticketMessage } from "@/lib/memorial";
 import { tracks, trackNumber } from "@/lib/tracks";
 import type { ReactNode } from "react";
 
-export const revalidate = 60;
+export const revalidate = 600;
 
 function More({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -22,7 +23,15 @@ function More({ href, children }: { href: string; children: ReactNode }) {
     </Link>
   );
 }
-function Chapter({ index, english, children }: { index: number; english: string; children: ReactNode }) {
+function Chapter({
+  index,
+  english,
+  children,
+}: {
+  index: number;
+  english: string;
+  children: ReactNode;
+}) {
   const track = tracks[index]!;
   return (
     <section
@@ -60,9 +69,7 @@ function Stars() {
 function Sleeve({ children }: { children: ReactNode }) {
   return (
     <PhotoDepth className="lp-art hero__art">
-      <div className="sleeve-disc">
-        <Vinyl index={0} />
-      </div>
+      <HeroVinyl index={0} />
       <div className="jacket" aria-hidden="true" />
       {children}
       <div className="sleeve-ink" aria-hidden="true">
@@ -89,9 +96,15 @@ export default async function HomePage() {
   const performance = stage ? asRecord(stage.data) : {};
   const photos = home.gallery
     .flatMap((item) =>
-      list(asRecord(item.data).items).map((entry) => ({ item, media: findMedia(item, text(entry.mediaId)) })),
+      list(asRecord(item.data).items).map((entry) => ({
+        item,
+        media: findMedia(item, text(entry.mediaId)),
+      })),
     )
-    .filter(({ media }) => media?.rightsStatus === "AUTHORIZED" && media.derivatives.length)
+    .filter(
+      ({ media }) =>
+        media?.rightsStatus === "AUTHORIZED" && media.derivatives.length,
+    )
     .slice(0, 3);
   const quote = home.quotes[0] ? asRecord(home.quotes[0].data) : null;
   const guide = home.guides[0] ? asRecord(home.guides[0].data) : null;
@@ -103,7 +116,13 @@ export default async function HomePage() {
   ] as const;
   return (
     <>
-      <section id="top" className="hero album-hero" data-enter="" aria-labelledby="artist">
+      <HomePointerDepth />
+      <section
+        id="top"
+        className="hero album-hero"
+        data-enter=""
+        aria-labelledby="artist"
+      >
         <div className="wrap">
           <div className="hero-text">
             <div className="cover-copy">
@@ -121,7 +140,12 @@ export default async function HomePage() {
                 <h1 id="artist" data-enter-whole="">
                   李婷
                 </h1>
-                <svg className="signature" aria-hidden="true" viewBox="0 0 250 128" fill="currentColor">
+                <svg
+                  className="signature"
+                  aria-hidden="true"
+                  viewBox="0 0 250 128"
+                  fill="currentColor"
+                >
                   <g transform="rotate(-11 120 64)">
                     <text x="9" y="90" lang="en">
                       Li Ting
@@ -133,7 +157,12 @@ export default async function HomePage() {
               <p className="hero__lead">听听，SNH48 二十三期生。</p>
               <Link className="explore" href="/#profile">
                 <svg aria-hidden="true" viewBox="0 0 50 50">
-                  <path d="M25 16v18m-8-8 8 8 8-8" fill="none" stroke="currentColor" strokeWidth="2" />
+                  <path
+                    d="M25 16v18m-8-8 8 8 8-8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
                 </svg>
                 探索她的故事
               </Link>
@@ -188,7 +217,9 @@ export default async function HomePage() {
             <MediaImage
               item={home.profile}
               mediaId={text(profile.portraitMediaId)}
-              fallback={<Portrait name="knit" sizes="(max-width: 680px) 64vw, 440px" />}
+              fallback={
+                <Portrait name="knit" sizes="(max-width: 680px) 64vw, 440px" />
+              }
             />
           </div>
         </figure>
@@ -201,7 +232,9 @@ export default async function HomePage() {
             <svg
               className="year-type"
               viewBox="0 0 480 218"
-              aria-label={"出道年份 " + text(profile.debutDate, "2025").slice(0, 4)}
+              aria-label={
+                "出道年份 " + text(profile.debutDate, "2025").slice(0, 4)
+              }
               role="img"
             >
               <ellipse
@@ -276,7 +309,11 @@ export default async function HomePage() {
                 fallback={
                   <Portrait
                     name={name}
-                    sizes={i === 0 ? "(max-width: 960px) 88vw, 48vw" : "(max-width: 960px) 43vw, 32vw"}
+                    sizes={
+                      i === 0
+                        ? "(max-width: 960px) 88vw, 48vw"
+                        : "(max-width: 960px) 43vw, 32vw"
+                    }
                   />
                 }
               />
@@ -295,9 +332,9 @@ export default async function HomePage() {
           ))}
           {!home.videos.length && (
             <p>
-              舞台直拍和公演切片正在整理。想找某场演出，可以先从
+              舞台直拍和切片瞬间正在整理。想找某场演出，可以先从
               <Link className="m-link" href="/stages">
-                舞台记录
+                舞台直拍
               </Link>
               查起。
             </p>
@@ -313,14 +350,34 @@ export default async function HomePage() {
         </figure>
       </Chapter>
       <Chapter index={6} english="WORDS">
-        <Portrait name="monochrome" className="words-print" decorative sizes="100vw" />
+        <Portrait
+          name="monochrome"
+          className="words-print"
+          decorative
+          sizes="100vw"
+        />
         <div className="spread-copy">
           {quote ? (
             <>
-              <svg viewBox="0 0 280 52" className="sound-wave" aria-hidden="true">
+              <svg
+                viewBox="0 0 280 52"
+                className="sound-wave"
+                aria-hidden="true"
+              >
                 {Array.from({ length: 56 }, (_, i) => {
-                  const h = Math.round(3 + Math.abs(Math.sin(i * 0.83) * Math.cos(i * 0.18)) * 44);
-                  return <rect key={i} x={i * 5} width={2} height={h} y={26 - h / 2} rx={1} />;
+                  const h = Math.round(
+                    3 + Math.abs(Math.sin(i * 0.83) * Math.cos(i * 0.18)) * 44,
+                  );
+                  return (
+                    <rect
+                      key={i}
+                      x={i * 5}
+                      width={2}
+                      height={h}
+                      y={26 - h / 2}
+                      rx={1}
+                    />
+                  );
                 })}
               </svg>
               <p className="excerpt">{text(quote.text)}</p>
@@ -344,10 +401,34 @@ export default async function HomePage() {
           {steps.map((step, i) => (
             <article key={i}>
               <span>
-                <svg viewBox="0 0 56 56" className="step-label" aria-hidden="true">
-                  <circle cx="28" cy="28" r="26" stroke="currentColor" strokeWidth="1.5" fill="none" />
-                  <circle cx="28" cy="28" r="22" stroke="currentColor" strokeWidth=".5" fill="none" />
-                  <text x="28" y="34" textAnchor="middle" fontSize="18" fill="currentColor">
+                <svg
+                  viewBox="0 0 56 56"
+                  className="step-label"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r="26"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    fill="none"
+                  />
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r="22"
+                    stroke="currentColor"
+                    strokeWidth=".5"
+                    fill="none"
+                  />
+                  <text
+                    x="28"
+                    y="34"
+                    textAnchor="middle"
+                    fontSize="18"
+                    fill="currentColor"
+                  >
                     {trackNumber(i + 1)}
                   </text>
                 </svg>
@@ -386,7 +467,13 @@ export default async function HomePage() {
                 d="M300 201Q301 231 331 232Q301 233 300 263Q299 233 269 232Q299 231 300 201"
                 fill="#1648ba"
               />
-              <text x="300" y="384" textAnchor="middle" fill="white" transform="rotate(-7 300 360)">
+              <text
+                x="300"
+                y="384"
+                textAnchor="middle"
+                fill="white"
+                transform="rotate(-7 300 360)"
+              >
                 For Ting
               </text>
             </g>
@@ -404,7 +491,11 @@ export default async function HomePage() {
         </div>
         <figure className="ticket-plate">
           <Portrait name="blue" className="ticket-backdrop" decorative />
-          <Link href={tracks[9].path} className={ticketStyles.preview} aria-label="查看李婷 0605 纪念门票">
+          <Link
+            href={tracks[9].path}
+            className={ticketStyles.preview}
+            aria-label="查看李婷 0605 纪念门票"
+          >
             <MemorialTicket lazy />
           </Link>
         </figure>

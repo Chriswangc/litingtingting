@@ -3,9 +3,15 @@ import { Portrait } from "@/components/Portrait";
 import type { Metadata } from "next";
 import Link from "@/components/AlbumLink";
 import { notFound } from "next/navigation";
-import { getItem } from "@/lib/api";
+import { getItem, getPublishedSlugs } from "@/lib/api";
 import { asRecord, formatDate, list, text } from "@/lib/data";
 import { MediaImage } from "@/components/MediaImage";
+
+export const revalidate = 600;
+
+export async function generateStaticParams() {
+  return (await getPublishedSlugs("topics")).map((slug) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   try {
@@ -22,14 +28,14 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
   const data = asRecord(item.data);
   return (
     <>
-      <section className="topic-hero">
+      <section className="hero topic-hero" data-enter="">
         <div className="topic-hero-copy">
           <Link className="back-link" href="/">← 返回首页</Link>
           <p className="eyebrow">{text(data.kind)} · {formatDate(text(data.date))}</p>
           <h1>{text(data.headline)}</h1>
           <p>{text(data.intro)}</p>
         </div>
-        <PhotoDepth className="topic-hero-art">
+        <PhotoDepth className="topic-hero-art" enter>
           <MediaImage item={item} mediaId={String(list(data.mediaIds)[0] || "")} eager fallback={<Portrait name="blue" eager decorative />} />
         </PhotoDepth>
       </section>

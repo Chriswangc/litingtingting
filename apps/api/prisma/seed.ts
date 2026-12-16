@@ -1,5 +1,6 @@
 import { PrismaClient, type ContentType } from "@prisma/client";
 import { parseContentData } from "@liting/contracts";
+import { timelineStories } from "./timeline-stories.js";
 
 const prisma = new PrismaClient();
 const checked = "2026-12-16";
@@ -84,43 +85,7 @@ const entries: Array<{ type: ContentType; slug: string; title: string; data: Rec
       ...source("站长提供的成长节点"),
     },
   },
-  {
-    type: "STAGE",
-    slug: "brise-dream-door-premiere",
-    title: "《B·RISE 梦之门》首演",
-    data: {
-      date: "2025-10-05",
-      year: 2025,
-      production: "新生公演《B·RISE 梦之门》",
-      title: "首演舞台记录",
-      songs: [],
-      summary: "作为二十三期生阶段的重要首演，这一页先保留公演背景与时间坐标。出演曲目、站位和 Unit 信息只补入有明确来源的记录。",
-      appearance: "首演",
-      mediaIds: [],
-      videoIds: [],
-      tags: ["B·RISE 梦之门", "新生公演"],
-      ...source("站长提供的成长节点，曲目与站位待补官方出处"),
-    },
-  },
-  {
-    type: "STAGE",
-    slug: "bee-with-u-preliminary",
-    title: "《Bee With U》· 皓月组",
-    data: {
-      date: "2026-03-14",
-      year: 2026,
-      production: "金曲大赏",
-      title: "《Bee With U》皓月组舞台",
-      songs: ["Bee With U"],
-      unit: "皓月组",
-      summary: "金曲大赏《Bee With U》进入皓月组。队伍合作与歌曲舞台共同构成这一阶段的表演记录。",
-      appearance: "出演",
-      mediaIds: [],
-      videoIds: [],
-      tags: ["金曲大赏", "Bee With U", "皓月组"],
-      ...source("站长提供的成长节点"),
-    },
-  },
+  ...timelineStories,
   {
     type: "QUOTE",
     slug: "official-profile-dance",

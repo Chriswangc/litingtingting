@@ -14,9 +14,11 @@ import {
 } from "@nestjs/common";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
+  bilibiliSourcesSchema,
   createUserSchema,
   mediaMetadataSchema,
   settingSchema,
+  supportCenterSchema,
   updateEntrySchema,
 } from "@liting/contracts";
 import { AuthGuard } from "./auth/auth.guard.js";
@@ -27,6 +29,7 @@ import { PrismaService } from "./prisma.service.js";
 import { ContentService } from "./content/content.service.js";
 import { MediaService } from "./media/media.service.js";
 import { AuditService } from "./audit.service.js";
+import { RevalidationService } from "./revalidation.service.js";
 import { parseInput } from "./common/http.js";
 
 @Controller("api/v1/admin")
@@ -37,6 +40,7 @@ export class AdminController {
     private readonly content: ContentService,
     private readonly media: MediaService,
     private readonly audit: AuditService,
+    private readonly revalidation: RevalidationService,
   ) {}
 
   @Get("content")
@@ -134,12 +138,21 @@ export class AdminController {
   async updateSetting(@Param("key") key: string, @Body() body: unknown, @CurrentUser() user: AuthUser, @Req() request: FastifyRequest) {
     if (!/^[a-zA-Z][a-zA-Z0-9_-]{1,49}$/.test(key)) throw new Error("设置键名无效");
     const input = parseInput(settingSchema, body);
+    const value =
+      key === "bilibiliSources"
+        ? parseInput(bilibiliSourcesSchema, input.value)
+        : key === "supportCenter"
+          ? parseInput(supportCenterSchema, input.value)
+          : input.value;
     const setting = await this.prisma.siteSetting.upsert({
       where: { key },
-      update: { value: input.value as never, isPublic: input.isPublic, updatedById: user.id },
-      create: { key, value: input.value as never, isPublic: input.isPublic, updatedById: user.id },
+      update: { value: value as never, isPublic: input.isPublic, updatedById: user.id },
+      create: { key, value: value as never, isPublic: input.isPublic, updatedById: user.id },
     });
     await this.audit.write(user, "setting.update", "SiteSetting", setting.id, { key, isPublic: input.isPublic }, request.ip);
+    if (key === "supportCenter") {
+      await this.revalidation.revalidate(["/", "/support"]);
+    }
     return setting;
   }
 

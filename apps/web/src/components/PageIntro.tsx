@@ -20,14 +20,14 @@ export function PageIntro({
   aside?: ReactNode;
 }) {
   return (
-    <section className={`page-intro page-intro--${accent}`}>
+    <section className={`hero page-intro page-intro--${accent}`} data-enter="">
       <div className="page-intro-copy">
         <p className="eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
         <p className="lead">{lead}</p>
         {aside}
       </div>
-      <PhotoDepth className="intro-photo">
+      <PhotoDepth className="intro-photo" enter>
         <Portrait name={photo} eager />
         <span className="page-index" aria-hidden="true">
           {index}

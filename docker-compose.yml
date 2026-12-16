@@ -70,6 +70,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    volumes:
+      - web_cache:/app/apps/web/.next/cache
 
   caddy:
     image: caddy:2.10-alpine
@@ -92,5 +94,6 @@ services:
 
 volumes:
   postgres_data:
+  web_cache:
   caddy_data:
   caddy_config:

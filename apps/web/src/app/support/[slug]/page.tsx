@@ -3,8 +3,14 @@ import { Portrait } from "@/components/Portrait";
 import type { Metadata } from "next";
 import Link from "@/components/AlbumLink";
 import { notFound } from "next/navigation";
-import { getItem } from "@/lib/api";
+import { getItem, getPublishedSlugs } from "@/lib/api";
 import { asRecord, formatDate, list, text } from "@/lib/data";
+
+export const revalidate = 600;
+
+export async function generateStaticParams() {
+  return (await getPublishedSlugs("support")).map((slug) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   try {
@@ -23,7 +29,7 @@ export default async function SupportDetail({ params }: { params: Promise<{ slug
   const data = asRecord(item.data);
   return (
     <>
-      <article className="support-detail tone-sky">
+      <article className="hero support-detail tone-sky" data-enter="">
         <div>
           <Link className="back-link" href="/support">← 返回应援中心</Link>
           <p className="eyebrow">{text(data.kind)} · {formatDate(text(data.date))} · {text(data.state)}</p>
@@ -31,7 +37,7 @@ export default async function SupportDetail({ params }: { params: Promise<{ slug
           <p>{text(data.summary)}</p>
           <div className="tag-row">{list(data.tags).map((tag) => <span key={String(tag)}>{String(tag)}</span>)}</div>
         </div>
-        <PhotoDepth className="support-portrait"><Portrait name="hearts" eager decorative /></PhotoDepth>
+        <PhotoDepth className="support-portrait" enter><Portrait name="hearts" eager decorative /></PhotoDepth>
       </article>
       <section className="support-body section-pad">
         {text(data.guide) && <div><p className="eyebrow">GUIDE / 参与前先读</p><h2>公开指引</h2><p>{text(data.guide)}</p></div>}

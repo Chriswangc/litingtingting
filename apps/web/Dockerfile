@@ -10,6 +10,7 @@ COPY packages/contracts packages/contracts
 COPY apps/web apps/web
 ARG NEXT_PUBLIC_SITE_URL=https://liting.example
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
+ENV PUBLIC_CONTENT_SNAPSHOT=/app/apps/web/public-content-snapshot.json
 RUN pnpm --filter @liting/contracts build && pnpm --filter @liting/web build
 
 FROM node:24-bookworm-slim AS runtime
@@ -19,6 +20,7 @@ RUN useradd --system --uid 10001 --create-home liting
 COPY --from=build --chown=liting:liting /app/apps/web/.next/standalone ./
 COPY --from=build --chown=liting:liting /app/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build --chown=liting:liting /app/apps/web/public ./apps/web/public
+RUN mkdir -p /app/apps/web/.next/cache && chown -R liting:liting /app/apps/web/.next/cache
 USER liting
 EXPOSE 3000
 CMD ["node", "apps/web/server.js"]
