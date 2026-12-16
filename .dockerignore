@@ -2,7 +2,8 @@
 **/.next
 **/dist
 .git
-.env
+**/.env
+**/.env.local
 media
 backups
 coverage

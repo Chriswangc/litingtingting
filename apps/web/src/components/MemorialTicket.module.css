@@ -1,0 +1,22 @@
+.paper {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow:
+    0 1px 2px #28251e38,
+    0 6px 10px -4px #48331d33,
+    0 25px 42px -13px #4d422d50;
+}
+
+.preview {
+  display: block;
+  align-self: center;
+  margin: 32px 2%;
+  transform: rotate(-6deg);
+  transition: transform 350ms ease;
+}
+
+.preview:hover,
+.preview:focus-visible {
+  transform: rotate(-2deg) translateY(-4px);
+}

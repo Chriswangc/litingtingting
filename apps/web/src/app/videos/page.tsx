@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "@/components/AlbumLink";
 import { getList } from "@/lib/api";
 import { asRecord, formatDate, text } from "@/lib/data";
 import { FilterBar } from "@/components/FilterBar";
@@ -15,7 +16,7 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
   const result = await getList("videos", query.toString());
   return (
     <>
-      <PageIntro index="05" eyebrow="VIDEO INDEX / 视频索引" title={<>先到这里，<br />再回到现场。</>} lead="这里不搬运视频。点击前不加载播放器，点击后才连接 B 站；每一条都保留官方或明确授权的原始链接。" accent="lemon" />
+      <PageIntro photo="midnight" index="05" eyebrow="VIDEO INDEX / 视频索引" title={<>先到这里，<br />再回到现场。</>} lead="这里不搬运视频。点击前不加载播放器，点击后才连接 B 站；每一条都保留官方或明确授权的原始链接。" accent="lemon" />
       <section className="listing section-pad">
         <FilterBar filters={[
           { key: "year", label: "年份", options: result.facets.years.map((year) => ({ label: `${year}`, value: `${year}` })) },
@@ -29,7 +30,7 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
             })}
           </div>
         ) : (
-          <div className="empty-state empty-state--video"><Lulu variant="walking" /><div><p className="eyebrow">BILIBILI INDEX</p><h2>视频索引已经留好座位</h2><p>管理员录入 B 站 BV 号、视频类型、歌曲和公演信息后，这里会以轻量卡片展示，播放器不会在首屏提前加载。</p></div></div>
+          <div className="empty-state empty-state--video"><Lulu variant="walking" /><div><p className="eyebrow">BILIBILI INDEX</p><h2>暂时没有符合条件的视频</h2><p>想找某一场演出？可以先从<Link className="m-link" href="/stages">舞台记录</Link>里查看公演日期和曲目。</p></div></div>
         )}
       </section>
     </>

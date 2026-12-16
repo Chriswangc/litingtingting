@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import "antd/dist/reset.css";
 import "./globals.css";
+import "./album.css";
+import "./vinyl.css";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 import { getSite } from "@/lib/api";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
 import { SiteChrome } from "@/components/SiteChrome";
 
 export const metadata: Metadata = {
@@ -32,16 +32,28 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#fffdf6",
+  themeColor: "#f8f6f0",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const site = await getSite();
   return (
-    <html lang="zh-CN" data-type="service" data-radius="soft" data-buttons="arrow" data-motion="" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html
+      lang="zh-CN"
+      data-type="service"
+      data-radius="soft"
+      data-buttons="arrow"
+      data-motion=""
+      suppressHydrationWarning
+    >
       <head>
         <link rel="stylesheet" href="/assets/motion/motion.css" />
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)" }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)",
+          }}
+        />
       </head>
       <body>
         <AntdRegistry>
@@ -66,10 +78,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               },
             }}
           >
-            <a className="skip-link" href="#main-content">
-              跳到主要内容
-            </a>
-            <SiteChrome header={<SiteHeader site={site} />} footer={<SiteFooter site={site} />}>
+            <SiteChrome footer={<SiteFooter site={site} />}>
               <main id="main-content">{children}</main>
             </SiteChrome>
           </ConfigProvider>

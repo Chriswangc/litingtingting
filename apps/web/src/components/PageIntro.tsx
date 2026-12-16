@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { PhotoDepth } from "./PhotoDepth";
+import { Portrait, type PortraitName } from "./Portrait";
 
 export function PageIntro({
   index,
@@ -6,6 +8,7 @@ export function PageIntro({
   title,
   lead,
   accent,
+  photo,
   aside,
 }: {
   index: string;
@@ -13,17 +16,23 @@ export function PageIntro({
   title: ReactNode;
   lead: string;
   accent: "lemon" | "sky" | "silver";
+  photo: PortraitName;
   aside?: ReactNode;
 }) {
   return (
     <section className={`page-intro page-intro--${accent}`}>
-      <div className="page-index">{index}</div>
       <div className="page-intro-copy">
         <p className="eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
         <p className="lead">{lead}</p>
+        {aside}
       </div>
-      {aside && <div className="page-intro-aside">{aside}</div>}
+      <PhotoDepth className="intro-photo">
+        <Portrait name={photo} eager />
+        <span className="page-index" aria-hidden="true">
+          {index}
+        </span>
+      </PhotoDepth>
     </section>
   );
 }

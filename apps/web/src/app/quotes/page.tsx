@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getList } from "@/lib/api";
 import { asRecord, formatDate, text } from "@/lib/data";
 import { FilterBar } from "@/components/FilterBar";
-import { Lulu } from "@/components/Lulu";
 import { PageIntro } from "@/components/PageIntro";
 
 export const metadata: Metadata = { title: "她说", description: "Noted with context and source, quote archive of Li Ting." };
@@ -14,7 +13,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
   const result = await getList("quotes", query.toString());
   return (
     <>
-      <PageIntro index="06" eyebrow="IN HER WORDS / 她说" title={<>记住原话，<br />也记住语境。</>} lead="这里把逐字语录与资料摘要明确分开。每一句话都保留日期、场景与来源，不用浪漫化转述代替她真正说过的话。" accent="sky" aside={<Lulu variant="peek" />} />
+      <PageIntro photo="closeup" index="06" eyebrow="IN HER WORDS / 她说" title={<>记住原话，<br />也记住语境。</>} lead="这里把逐字语录与资料摘要明确分开。每一句话都保留日期、场景与来源，不用浪漫化转述代替她真正说过的话。" accent="sky" />
       <section className="listing section-pad">
         <FilterBar filters={[
           { key: "year", label: "年份", options: result.facets.years.map((year) => ({ label: `${year}`, value: `${year}` })) },

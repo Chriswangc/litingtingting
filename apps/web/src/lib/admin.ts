@@ -8,10 +8,15 @@ export async function adminFetch<T>(path: string, init: RequestInit = {}): Promi
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has("content-type")) headers.set("content-type", "application/json");
   const response = await fetch(`${BASE}/api/v1${path}`, { ...init, headers, credentials: "include" });
-  const body = (await response.json().catch(() => ({}))) as { error?: string };
+  const body = (await response.json().catch(() => ({}))) as { error?: string; message?: string };
   if (!response.ok) {
-    if (response.status === 401 && typeof window !== "undefined" && !location.pathname.startsWith("/admin/login")) location.href = "/admin/login";
-    throw new Error(body.error || `请求失败（${response.status}）`);
+    if (response.status === 404 && path === "/auth/login") {
+      throw new Error("找不到登录接口，请检查后台服务地址。");
+    }
+    if (response.status === 401 && typeof window !== "undefined" && location.pathname !== "/admin/login") {
+      location.replace("/admin/login");
+    }
+    throw new Error(body.message || body.error || `请求失败（${response.status}）`);
   }
   return body as T;
 }

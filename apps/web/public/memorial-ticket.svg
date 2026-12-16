@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 396" fill="#282a2d" font-family="'PingFang SC','Microsoft YaHei',sans-serif">
+  <title>SNH48星梦剧院 · 作品展演：李婷 · 0605</title>
+  <defs>
+    <linearGradient id="paper" x2="0.15" y2="1">
+      <stop stop-color="#fffef9"/><stop offset=".54" stop-color="#fdfbf4"/><stop offset="1" stop-color="#f4f2ea"/>
+    </linearGradient>
+    <linearGradient id="blue" x2="1" y2=".8">
+      <stop stop-color="#1a5cac"/><stop offset=".54" stop-color="#11468f"/><stop offset="1" stop-color="#092e68"/>
+    </linearGradient>
+    <pattern id="edge" patternUnits="userSpaceOnUse" width="12" height="9">
+      <path fill="#8091ae" d="M2 0H12V9H2L0 7 2 5 1 2Z"/>
+    </pattern>
+    <pattern id="windows" patternUnits="userSpaceOnUse" width="6" height="20">
+      <path d="M1 0V20" stroke="#fffaf0" stroke-width="1.2"/>
+    </pattern>
+    <g id="wing" stroke-linejoin="round">
+      <path d="M30 167V83H98M31 90H95M31 97H95M31 121H95M31 128H95M31 154H95M31 161H95"/>
+      <path stroke-width="1.5" d="M40 90V97m11-7v7m11-7v7m11-7v7m11-7v7M39 128v26m46-26v26"/>
+      <path fill="url(#windows)" stroke-width="1.25" d="M39 103H84V117H39ZM46 132H79V149H46Z"/>
+      <path d="M24 168H93V175H24ZM31 175V236H95M39 175V236M85 175V236"/>
+      <rect x="44" y="187" width="35" height="35" rx="3"/>
+      <path stroke-width="1.2" d="M42 182H82M42 226H82M43 231H82"/>
+      <path d="M89 155V64H99V155M94 68V153" />
+    </g>
+    <path id="glint" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12"/>
+    <path id="stampArc" d="M-50 0 A50 50 0 0 1 50 0"/>
+  </defs>
+
+  <path fill="url(#paper)" d="M9 0H650V396H9Z"/>
+  <path fill="url(#edge)" d="M0 0H11V396H0Z"/>
+  <path fill="url(#blue)" d="M650 0H1000V396H650Z"/>
+  <path stroke="#8494a0" stroke-dasharray="3 4" d="M646 0V396" opacity=".55"/>
+
+  <g transform="translate(56 0)">
+    <text y="55" font-family="'Songti SC',STSong,serif" font-size="28" font-weight="bold" letter-spacing="1.2">SNH48星梦剧院</text>
+    <text y="108" font-size="47" font-weight="900" letter-spacing="2">作品展演：李婷</text>
+    <text y="147" font-size="26" letter-spacing="1">作品展演：李婷</text>
+    <text y="175" font-size="18">演出地址：上海虹口区嘉兴路267号</text>
+
+    <g transform="translate(0 219)" font-size="16">
+      <text>座位号<tspan x="0" dy="17">SEAT</tspan></text>
+      <text y="46">票价<tspan x="0" dy="17">PRICE</tspan></text>
+      <text y="92">日期<tspan x="0" dy="17">DATE</tspan></text>
+      <text y="138">时间<tspan x="0" dy="17">TIME</tspan></text>
+      <text x="80" y="14" font-size="34">普通座票</text>
+      <text x="318" y="13" font-size="25">8排16座</text>
+      <g font-family="'Courier New',monospace" font-size="39" letter-spacing="1.5">
+        <text x="80" y="62">118</text>
+        <text x="80" y="108">0605</text>
+        <text x="80" y="154">19:30</text>
+      </g>
+    </g>
+
+    <!-- A souvenir ink mark and a pixel heart in place of the admission code. -->
+    <g transform="translate(474 104) rotate(14)" fill="#bf433a" opacity=".79">
+      <g stroke="#bf433a" fill="none">
+        <circle r="68" stroke-width="3"/><circle r="62" stroke-width="1.4" stroke-dasharray="2 2"/>
+        <circle r="40" stroke-width="1.5"/>
+        <path d="M-125 -5q15-7 30 0t28 0M-125 4q15-7 30 0t28 0M-125 13q15-7 30 0t28 0" stroke-width="2"/>
+      </g>
+      <text font-family="Georgia,serif" font-weight="bold" font-size="14" letter-spacing="3" text-anchor="middle">
+        <textPath href="#stampArc" startOffset="50%">LI TING</textPath>
+      </text>
+      <use href="#glint" x="-51"/><use href="#glint" x="51"/>
+      <text y="8" font-size="26" font-weight="bold" text-anchor="middle">纪念</text>
+      <text y="29" font-size="15" font-weight="bold" text-anchor="middle" letter-spacing="2">0605</text>
+      <text y="57" font-size="15" text-anchor="middle" letter-spacing="4">★ ★ ★</text>
+    </g>
+    <g transform="translate(319 266) scale(6.2)">
+      <path fill-rule="evenodd" d="M2 1H7V2H8V3H9V2H10V1H15V2H16V3H17V8H16V9H15V10H14V11H13V12H12V13H11V14H10V15H9V16H8V15H7V14H6V13H5V12H4V11H3V10H2V9H1V8H0V3H1V2H2ZM3 3V4H2V6H3V5H4V4H6V3Z"/>
+    </g>
+  </g>
+
+  <!-- The theatre facade, its two wings and marquee. -->
+  <g transform="translate(650 0)" fill="#fffaf0">
+    <g fill="none" stroke="#fffaf0" stroke-width="3">
+      <use href="#wing"/><use href="#wing" transform="translate(350 0) scale(-1 1)"/>
+      <path d="M101 164V73H249V164M113 73V61H128V50H142V39H208V50H222V61H237V73"/>
+      <path d="M118 72V65H133V54H148V43H202V54H217V65H232V72" stroke-width="1.5"/>
+      <path d="M154 39V20M175 39V12M196 39V20" stroke-width="1.7"/>
+      <path d="M155 20h9v6h-9M176 12h9v6h-9M197 20h9v6h-9" fill="#ffcf5c" stroke="none"/>
+      <path d="M101 103H249M101 110H249M101 142H249M101 149H249"/>
+      <path stroke-width="1.5" fill="url(#windows)" d="M110 115H240V137H110Z"/>
+      <path stroke-width="1.5" d="M119 103v7m16-7v7m16-7v7m16-7v7m16-7v7m16-7v7m16-7v7m16-7v7"/>
+      <path stroke-width="4" d="M81 158H269V181H81ZM85 182H265M90 187H260M100 188V239H250V188M111 187V238M239 187V238"/>
+      <path stroke-width="1.4" d="M118 237V194H232V237M118 205H232M137 194V237M156 194V237M175 194V237M194 194V237M213 194V237"/>
+      <path d="M94 242H256M88 247H262M80 252H270M14 258H336M14 264H336"/>
+    </g>
+    <g font-family="Arial,sans-serif" text-anchor="middle" font-weight="bold">
+      <text x="175" y="97" font-size="25" letter-spacing="2">SNH48</text>
+      <text x="175" y="176" font-size="20" letter-spacing="4">THEATER</text>
+    </g>
+    <text x="68" y="315" font-size="35" font-weight="bold">嘉兴路</text>
+    <text x="69" y="334" font-family="Arial,sans-serif" font-size="10" letter-spacing="1.6">SNH48 THEATER</text>
+    <path stroke="#fffaf0" stroke-width="2" d="M185 285V334"/>
+    <text x="197" y="333" font-size="64" font-weight="bold" font-family="'Arial Narrow',Arial,sans-serif" textLength="98" lengthAdjust="spacingAndGlyphs">267</text>
+    <text x="175" y="369" text-anchor="middle" letter-spacing="4" font-size="14" fill="#c8d9f3">LI TING · 0605</text>
+  </g>
+</svg>

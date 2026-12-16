@@ -3,15 +3,18 @@
 import {
   AppstoreOutlined,
   AuditOutlined,
+  CloseOutlined,
   FileTextOutlined,
   LogoutOutlined,
+  MenuOutlined,
   PictureOutlined,
   SettingOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
-import { Button, Layout, Menu, Spin, Tag } from "antd";
+import { Button, Layout, Menu, Result, Spin } from "antd";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { adminFetch, type AdminUser } from "@/lib/admin";
 
 const { Sider, Header, Content } = Layout;
@@ -28,28 +31,114 @@ const menu = [
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [isCompact, setIsCompact] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const login = pathname === "/admin/login";
-  const me = useQuery({ queryKey: ["admin-me"], queryFn: () => adminFetch<{ user: AdminUser }>("/auth/me"), enabled: !login });
-  if (login) return <main className="admin-login-page">{children}</main>;
+  const me = useQuery({
+    queryKey: ["admin-me"],
+    queryFn: () => adminFetch<{ user: AdminUser }>("/auth/me"),
+    enabled: !login,
+    retry: false,
+  });
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 991px)");
+    const sync = () => {
+      setIsCompact(query.matches);
+      if (!query.matches) setMenuOpen(false);
+    };
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  if (login) return <div className="admin-login-page">{children}</div>;
   if (me.isLoading) return <div className="admin-loading"><Spin size="large" /></div>;
   const user = me.data?.user;
-  if (!user) return <div className="admin-loading">请重新登录。</div>;
+  if (!user) {
+    return (
+      <div className="admin-loading">
+        <Result
+          status="warning"
+          title="暂时无法确认登录状态"
+          subTitle="请检查后台服务是否已启动，然后重试。"
+          extra={[
+            <Button key="retry" type="primary" onClick={() => me.refetch()}>重试</Button>,
+            <Button key="login" href="/admin/login">前往登录</Button>,
+          ]}
+        />
+      </div>
+    );
+  }
   const selected = menu.find((item) => item.key !== "/admin" && pathname.startsWith(item.key))?.key || "/admin";
   const logout = async () => {
     await adminFetch("/auth/logout", { method: "POST" });
-    router.push("/admin/login");
+    window.location.replace("/admin/login");
   };
   return (
-    <Layout className="admin-layout">
-      <Sider breakpoint="lg" collapsedWidth="0" width={236} theme="light">
-        <div className="admin-brand"><span>听</span><div><b>李婷个人站</b><small>CONTENT STUDIO</small></div></div>
-        <Menu mode="inline" selectedKeys={[selected]} items={menu.map((item) => ({ ...item, disabled: (item.key === "/admin/users" || item.key === "/admin/audit") && user.role !== "ADMIN" }))} onClick={({ key }) => router.push(key)} />
-        <div className="admin-side-note"><b>发布规则</b><p>草稿与公开版本完全隔离。只有管理员可以发布、下线和调整站点配置。</p></div>
+    <Layout className={`admin-layout${menuOpen ? " admin-layout--menu-open" : ""}`}>
+      {isCompact && menuOpen && (
+        <button className="admin-sidebar-scrim" type="button" aria-label="关闭导航" onClick={() => setMenuOpen(false)} />
+      )}
+      <Sider
+        className="admin-sider"
+        breakpoint="lg"
+        collapsed={isCompact && !menuOpen}
+        collapsedWidth={0}
+        trigger={null}
+        width={252}
+        theme="dark"
+      >
+        <a className="admin-brand" href="/admin" aria-label="返回工作台">
+          <span>听</span>
+          <span>
+            <b>李婷个人站</b>
+            <small>内容管理后台</small>
+          </span>
+        </a>
+        <Menu
+          mode="inline"
+          theme="dark"
+          selectedKeys={[selected]}
+          items={menu.map((item) => ({
+            ...item,
+            disabled: (item.key === "/admin/users" || item.key === "/admin/audit") && user.role !== "ADMIN",
+          }))}
+          onClick={({ key }) => {
+            setMenuOpen(false);
+            router.push(key);
+          }}
+        />
+        <div className="admin-side-note">
+          <b>发布规则</b>
+          <p>草稿与公开版本完全隔离。只有管理员可以发布、下线和调整站点配置。</p>
+        </div>
       </Sider>
-      <Layout>
+      <Layout className="admin-main">
         <Header className="admin-header">
-          <div><Tag color={user.role === "ADMIN" ? "gold" : "blue"}>{user.role === "ADMIN" ? "管理员" : "编辑"}</Tag><span>{user.name} · {user.email}</span></div>
-          <Button icon={<LogoutOutlined />} onClick={logout}>退出</Button>
+          <div className="admin-header__context">
+            {isCompact && (
+              <Button
+                className="admin-menu-button"
+                icon={menuOpen ? <CloseOutlined /> : <MenuOutlined />}
+                aria-label={menuOpen ? "关闭导航" : "打开导航"}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+              />
+            )}
+            <span className="admin-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
+            <div className="admin-user">
+              <div><b>{user.name}</b><span className="admin-role">{user.role === "ADMIN" ? "管理员" : "编辑"}</span></div>
+              <small>{user.email}</small>
+            </div>
+          </div>
+          <Button className="admin-logout" icon={<LogoutOutlined />} aria-label="退出登录" onClick={logout}>
+            <span className="admin-logout-label">退出登录</span>
+          </Button>
         </Header>
         <Content className="admin-content">{children}</Content>
       </Layout>

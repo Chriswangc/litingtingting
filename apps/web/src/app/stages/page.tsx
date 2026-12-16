@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AlbumLink";
 import { getList } from "@/lib/api";
 import { asRecord, formatDate, list, text } from "@/lib/data";
 import { FilterBar } from "@/components/FilterBar";
 import { PageIntro } from "@/components/PageIntro";
+import { Portrait } from "@/components/Portrait";
 import { MediaImage } from "@/components/MediaImage";
 
 export const metadata: Metadata = { title: "公演与舞台", description: "按公演、歌曲和 Unit 整理李婷（听听）的 SNH48 舞台记录。" };
@@ -15,7 +16,7 @@ export default async function StagesPage({ searchParams }: { searchParams: Promi
   const result = await getList("stages", query.toString());
   return (
     <>
-      <PageIntro index="03" eyebrow="ON STAGE / 公演与舞台" title={<>灯亮之后，<br />让站位说话。</>} lead="公演不是一张海报，而是曲目、Unit、站位与日期共同组成的现场坐标。这里持续收录有来源的舞台记录。" accent="sky" />
+      <PageIntro photo="solo" index="03" eyebrow="ON STAGE / 公演与舞台" title={<>灯亮之后，<br />让站位说话。</>} lead="公演不是一张海报，而是曲目、Unit、站位与日期共同组成的现场坐标。这里持续收录有来源的舞台记录。" accent="sky" />
       <section className="listing section-pad">
         <FilterBar filters={[
           { key: "year", label: "年份", options: result.facets.years.map((year) => ({ label: `${year}`, value: `${year}` })) },
@@ -27,7 +28,7 @@ export default async function StagesPage({ searchParams }: { searchParams: Promi
             return (
               <Link href={`/stages/${entry.slug}`} className="stage-row" key={entry.id}>
                 <div className={`stage-row-art ${index % 2 ? "tone-lemon" : "tone-sky"}`}>
-                  <MediaImage item={entry} mediaId={String(data.coverMediaId || "")} />
+                  <MediaImage item={entry} mediaId={String(data.coverMediaId || "")} fallback={<Portrait name={index % 2 ? "blue" : "amber"} decorative />} />
                   <span>{String(index + 1).padStart(2, "0")}</span>
                 </div>
                 <div className="stage-row-copy">

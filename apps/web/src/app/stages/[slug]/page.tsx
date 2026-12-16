@@ -1,5 +1,7 @@
+import { PhotoDepth } from "@/components/PhotoDepth";
+import { Portrait } from "@/components/Portrait";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AlbumLink";
 import { notFound } from "next/navigation";
 import { getItem } from "@/lib/api";
 import { asRecord, formatDate, list, text } from "@/lib/data";
@@ -34,9 +36,9 @@ export default async function StageDetailPage({ params }: { params: Promise<{ sl
           <p>{text(data.summary)}</p>
           <div className="tag-row">{list(data.tags).map((tag) => <span key={String(tag)}>{String(tag)}</span>)}</div>
         </div>
-        <div className="detail-hero-art">
-          <MediaImage item={item} mediaId={String(data.coverMediaId || "")} eager />
-        </div>
+        <PhotoDepth className="detail-hero-art">
+          <MediaImage item={item} mediaId={String(data.coverMediaId || "")} eager fallback={<Portrait name="amber" eager decorative />} />
+        </PhotoDepth>
       </article>
       <section className="detail-facts section-pad">
         <dl>
@@ -64,7 +66,7 @@ export default async function StageDetailPage({ params }: { params: Promise<{ sl
       <section className="stage-gallery-return section-pad">
         <header className="section-header"><div><p className="eyebrow">STILLS / 返图</p><h2>现场留影</h2></div></header>
         <div className="detail-media-grid">
-          {list(data.mediaIds).map((id) => <figure key={String(id)}><MediaImage item={item} mediaId={String(id)} /><figcaption>已确认授权的现场记录</figcaption></figure>)}
+          {list(data.mediaIds).map((id) => <figure key={String(id)}><MediaImage item={item} mediaId={String(id)} /></figure>)}
           {!list(data.mediaIds).length && <div className="empty-state empty-state--cat"><span>噜噜说：这里还在等授权照片。</span></div>}
         </div>
       </section>

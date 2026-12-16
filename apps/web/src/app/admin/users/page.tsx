@@ -24,22 +24,40 @@ export default function AdminUsersPage() {
   });
   return (
     <div>
-      <div className="admin-page-head"><div><p>ACCESS</p><h1>账号与权限</h1><span>不开放公开注册。管理员负责账号、角色与停用。</span></div><Button type="primary" onClick={() => setOpen(true)}>创建账号</Button></div>
+      <div className="admin-page-head"><div><p>账号管理</p><h1>账号与权限</h1><span>不开放公开注册。管理员负责账号、角色与停用。</span></div><Button type="primary" onClick={() => setOpen(true)}>创建账号</Button></div>
       <Alert type="info" showIcon title="编辑不能发布" description="编辑可创建草稿、保存修订版、上传已登记授权的素材并提交；发布、下线、站点配置、素材归档和账号权限只属于管理员。" className="admin-alert" />
       <Card>
-        <Table<User>
-          rowKey="id"
-          loading={list.isLoading}
-          dataSource={list.data || []}
-          pagination={false}
-          columns={[
-            { title: "姓名", dataIndex: "name" },
-            { title: "邮箱", dataIndex: "email" },
-            { title: "角色", dataIndex: "role", render: (role, row) => <Select value={role} options={[{ label: "管理员", value: "ADMIN" }, { label: "编辑", value: "EDITOR" }]} onChange={(value) => update.mutate({ id: row.id, body: { role: value } })} /> },
-            { title: "状态", dataIndex: "active", render: (active, row) => <Switch checked={active} checkedChildren="启用" unCheckedChildren="停用" onChange={(value) => update.mutate({ id: row.id, body: { active: value } })} /> },
-            { title: "创建时间", dataIndex: "createdAt", render: (value) => new Date(value).toLocaleDateString("zh-CN") },
-          ]}
-        />
+        <div className="admin-page-table">
+          <Table<User>
+            rowKey="id"
+            loading={list.isLoading}
+            dataSource={list.data || []}
+            pagination={false}
+            scroll={{ x: 720 }}
+            columns={[
+              { title: "姓名", dataIndex: "name" },
+              { title: "邮箱", dataIndex: "email" },
+              { title: "角色", dataIndex: "role", render: (role, row) => <Select value={role} options={[{ label: "管理员", value: "ADMIN" }, { label: "编辑", value: "EDITOR" }]} onChange={(value) => update.mutate({ id: row.id, body: { role: value } })} /> },
+              { title: "状态", dataIndex: "active", render: (active, row) => <Switch checked={active} checkedChildren="启用" unCheckedChildren="停用" onChange={(value) => update.mutate({ id: row.id, body: { active: value } })} /> },
+              { title: "创建时间", dataIndex: "createdAt", render: (value) => new Date(value).toLocaleDateString("zh-CN") },
+            ]}
+          />
+        </div>
+        <div className="admin-mobile-list">
+          {(list.data || []).map((user) => (
+            <article className="admin-mobile-card" key={user.id}>
+              <div className="admin-mobile-card-head">
+                <div><strong>{user.name}</strong><span>{user.email}</span></div>
+                <Tag>{user.role === "ADMIN" ? "管理员" : "编辑"}</Tag>
+              </div>
+              <div className="admin-mobile-card-actions">
+                <label><span>角色</span><Select value={user.role} options={[{ label: "管理员", value: "ADMIN" }, { label: "编辑", value: "EDITOR" }]} onChange={(value) => update.mutate({ id: user.id, body: { role: value } })} /></label>
+                <label><span>账号状态</span><Switch checked={user.active} checkedChildren="启用" unCheckedChildren="停用" onChange={(value) => update.mutate({ id: user.id, body: { active: value } })} /></label>
+              </div>
+              <small>创建于 {new Date(user.createdAt).toLocaleDateString("zh-CN")}</small>
+            </article>
+          ))}
+        </div>
       </Card>
       <Modal open={open} title="创建运营账号" onCancel={() => setOpen(false)} onOk={() => form.submit()} confirmLoading={create.isPending} destroyOnHidden>
         <Form form={form} layout="vertical" initialValues={{ role: "EDITOR" }} onFinish={(values) => create.mutate(values)}>

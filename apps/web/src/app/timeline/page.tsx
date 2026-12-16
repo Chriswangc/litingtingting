@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getList } from "@/lib/api";
-import { asRecord, formatDate, text } from "@/lib/data";
+import { asRecord, formatDate, number, text } from "@/lib/data";
 import { PageIntro } from "@/components/PageIntro";
 import { FilterBar } from "@/components/FilterBar";
 
@@ -13,7 +13,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
   const result = await getList("timeline", query.toString());
   return (
     <>
-      <PageIntro index="02" eyebrow="TIMELINE / 成长时间轴" title={<>每一步，<br />都有日期。</>} lead="从第一次以二十三期生身份亮相，到站进 Team SII。按年份和节点类型回到每一次成长的现场。" accent="sky" />
+      <PageIntro photo="skirt" index="02" eyebrow="TIMELINE / 成长时间轴" title={<>每一步，<br />都有日期。</>} lead="从第一次以二十三期生身份亮相，到站进 Team SII。按年份和节点类型回到每一次成长的现场。" accent="sky" />
       <section className="listing section-pad">
         <FilterBar
           filters={[
@@ -28,7 +28,7 @@ export default async function TimelinePage({ searchParams }: { searchParams: Pro
               <article key={entry.id}>
                 <div className="editorial-year">
                   <span>{String(index + 1).padStart(2, "0")}</span>
-                  <strong>{text(data.year)}</strong>
+                  <strong>{number(data.year) || text(data.year)}</strong>
                 </div>
                 <div className="editorial-dot" aria-hidden="true" />
                 <div className="editorial-event">

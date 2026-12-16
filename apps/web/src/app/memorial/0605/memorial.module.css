@@ -1,0 +1,476 @@
+.scene {
+  --edge: clamp(16px, 3.5vw, 64px);
+  --top: max(env(safe-area-inset-top), clamp(12px, 3vh, 32px));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100svh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #07152f url("/memorial-dust.svg");
+  color: #f4f6ff;
+}
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 55%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent, black 55%);
+  opacity: 0.65;
+}
+@media (max-width: 680px) {
+  .backdrop {
+    width: 100%;
+    height: 76%;
+    mask-image: linear-gradient(to bottom, black 30%, transparent);
+  }
+}
+.scene[data-scene="ticket"] .hint,
+.scene[data-scene="ticket"] .credit {
+  color: #c8ddfa;
+}
+.scene[data-scene="ticket"] :is(a, button):hover {
+  color: #ffe197;
+}
+.scene[data-scene="ticket"] :focus-visible {
+  outline-color: #ffe197;
+}
+.scene button,
+.home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  min-height: 44px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.home,
+.back,
+.controls {
+  position: absolute;
+  z-index: 2;
+  top: var(--top);
+}
+.home {
+  left: var(--edge);
+}
+.home:hover,
+.scene button:hover {
+  color: #1757ac;
+}
+.credit {
+  position: absolute;
+  bottom: max(env(safe-area-inset-bottom), 16px);
+  width: 100%;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: #6a6e73;
+}
+.entrance {
+  align-self: center;
+  display: flex;
+  flex-flow: column;
+  align-items: center;
+  padding: 100px 0 74px;
+}
+
+.ticketFrame {
+  position: relative;
+  width: min(81vw, 920px, 113svh);
+  transform: rotate(-3.5deg);
+}
+@media (orientation: landscape) {
+  .entrance {
+    padding-right: 26vw;
+  }
+  .ticketFrame {
+    width: min(63vw, 920px, 110svh);
+  }
+}
+@media (orientation: portrait) {
+  .entrance {
+    padding-top: max(100px, 29svh);
+  }
+}
+.ticket > span:first-child {
+  display: block;
+  transition: scale 0.45s ease;
+  animation: drift 6s ease-in-out infinite;
+}
+@keyframes drift {
+  50% {
+    transform: translateY(-7px) rotate(0.8deg);
+  }
+}
+.scene .ticket {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.ticket > span:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/memorial-dust.svg");
+  mix-blend-mode: multiply;
+  opacity: 0.52;
+}
+@media (hover: hover) {
+  .ticket:hover > span:first-child {
+    animation-play-state: paused;
+    scale: 1.025;
+  }
+}
+.message {
+  text-align: center;
+  font: 600 clamp(21px, 2.15vw, 35px)/1.6 var(--serif);
+  letter-spacing: 0.12em;
+  margin-top: clamp(52px, 10svh, 116px);
+  animation: appear 1s 0.2s both;
+}
+.scene .hint {
+  margin-top: 18px;
+  color: #33558a;
+  letter-spacing: 0.14em;
+  animation: appear 1s 0.55s both;
+}
+.hint::after,
+.hint::before {
+  content: "";
+  height: 1px;
+  width: 36px;
+  background: currentColor;
+  opacity: 0.42;
+  margin: 0 8px;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.scene[data-scene="entering"] :is(.home, .credit, .message, .hint) {
+  animation: fade 0.35s both;
+  pointer-events: none;
+}
+@keyframes fade {
+  to {
+    opacity: 0;
+  }
+}
+.scene[data-scene="entering"] .ticket > span:first-child {
+  scale: 1.08;
+  animation-play-state: paused;
+}
+.scene[data-scene="entering"] .ticket {
+  outline: none;
+}
+.curtain {
+  position: absolute;
+  inset: 0 0 0 65%;
+  background: #11468f;
+  animation: enter 1.45s cubic-bezier(0.65, 0, 0.22, 1) both;
+}
+@keyframes enter {
+  0% {
+    opacity: 0;
+    inset: 0 0 0 65%;
+  }
+  24% {
+    opacity: 1;
+  }
+  18% {
+    inset: 0 0 0 65%;
+  }
+  80%,
+  100% {
+    inset: -80vmax;
+  }
+  100% {
+    background-color: #051127;
+  }
+}
+
+.scene[data-scene="stars"] {
+  background: #051127;
+  color: #edf4ff;
+}
+.scene[data-scene="stars"] :is(a, button):hover {
+  color: #ffe197;
+}
+.scene[data-scene="stars"] :focus-visible {
+  outline-color: #ffe197;
+}
+.scene[data-scene="stars"] .credit {
+  color: #a1b2cd;
+}
+.back {
+  left: calc(var(--edge) + 128px);
+}
+.controls {
+  display: flex;
+  gap: 20px;
+  right: var(--edge);
+}
+.controls button {
+  min-width: 44px;
+}
+.sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 32% at 53% 105%, #568adb70, transparent),
+    radial-gradient(ellipse at 22% 50%, #152f655c, transparent 60%),
+    radial-gradient(ellipse at 68% 42%, #10336c 0%, #081939 50%, #030d21 89%);
+  animation: appear 0.65s both;
+}
+.sky::before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  transform: rotate(-24deg);
+  background:
+    radial-gradient(ellipse 34% 5% at 50% 50%, #cfeaff2b, transparent),
+    radial-gradient(ellipse 28% 11% at 44% 49%, #6663bb38, transparent),
+    radial-gradient(ellipse 18% 9% at 63% 50%, #2a84f32e, transparent);
+  pointer-events: none;
+}
+.field,
+.still {
+  position: absolute;
+  top: calc(var(--top) + 54px);
+  left: 0;
+  width: 100%;
+  height: calc(100% - var(--top) - clamp(168px, 23svh, 230px));
+}
+.sky .message {
+  position: absolute;
+  bottom: max(56px, 8svh);
+  width: 100%;
+  margin: 0;
+  font-size: clamp(22px, 2.45vw, 42px);
+  color: #fff6da;
+  text-shadow: 0 0 20px #ffe09775;
+  letter-spacing: 0.14em;
+}
+.sky .message::before,
+.sky .message::after {
+  content: "✦";
+  font-size: 0.5em;
+  color: #ffdb86;
+  margin: 0 1.6em;
+  vertical-align: middle;
+}
+
+.dialog {
+  position: fixed;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #f8fbff;
+  width: 100%;
+  max-width: 100%;
+  max-height: 100dvh;
+}
+.dialog::backdrop {
+  background: #030c20ce;
+  backdrop-filter: blur(8px);
+}
+.finder {
+  width: min(90vw, 500px);
+  margin: 0 auto;
+  padding: 10px;
+}
+.form,
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.form input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #b3cbef;
+  padding: 12px 0;
+  background: transparent;
+  color: white;
+  font-size: 19px;
+}
+.form input::placeholder {
+  color: #a9c1df;
+}
+.count {
+  margin: 16px 0;
+  color: #b6cdf3;
+  font-size: 14px;
+}
+.results {
+  max-height: 45dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.results button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 17px;
+  border-bottom: 1px solid #ffffff30;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.results button:focus-visible {
+  outline-offset: -3px;
+}
+.found {
+  width: fit-content;
+  margin: auto;
+  padding: 44px 16px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 36px;
+}
+.found strong {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  color: #ffefbc;
+  font: 600 clamp(28px, 5vw, 68px)/1.5 var(--serif);
+  text-shadow: 0 0 32px #fbd36f9c;
+  animation: spotlight 0.8s ease-out both;
+}
+@keyframes spotlight {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.still {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.names {
+  width: min(90%, 900px);
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-content: safe center;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+}
+.names span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .ticketFrame {
+    width: 91vw;
+  }
+  .message {
+    font-size: clamp(17px, 5vw, 24px);
+    letter-spacing: 0.07em;
+  }
+  .scene .hint {
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .sky .message {
+    font-size: clamp(18px, 5vw, 24px);
+    letter-spacing: 0.06em;
+  }
+  .sky .message::before,
+  .sky .message::after {
+    margin: 0 0.9em;
+  }
+  .scene button,
+  .home {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .back {
+    left: calc(var(--edge) + 100px);
+  }
+  .controls {
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .home svg {
+    width: 15px;
+  }
+  .back {
+    left: calc(var(--edge) + 92px);
+  }
+  .controls {
+    gap: 0;
+  }
+  .back svg {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .entrance {
+    padding: 60px 0 38px;
+  }
+  .ticketFrame {
+    width: min(64vw, 112svh, (100svh - 206px) * 2.2);
+    min-width: 250px;
+  }
+  .message {
+    margin-top: 24px;
+    font-size: 18px;
+  }
+  .scene .hint {
+    margin-top: 0;
+  }
+  .credit {
+    bottom: 6px;
+  }
+  .sky .message {
+    bottom: 30px;
+    font-size: 18px;
+  }
+  .field,
+  .still {
+    height: calc(100% - var(--top) - 125px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene *,
+  .scene *::before,
+  .scene *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+  }
+  .scene .ticket:hover > span:first-child {
+    scale: none;
+  }
+}

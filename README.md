@@ -37,7 +37,8 @@
 pnpm install
 pnpm --filter @liting/contracts build
 pnpm --filter @liting/api db:generate
-cp apps/api/.env.example apps/api/.env
+cp -n apps/api/.env.example apps/api/.env
+cp -n apps/web/.env.example apps/web/.env.local
 pnpm --filter @liting/api exec prisma migrate deploy
 ```
 
@@ -60,7 +61,9 @@ pnpm dev
 
 开发时公开站为 <http://localhost:3000>，后台为 <http://localhost:3000/admin>，API 文档为 <http://localhost:3001/api/docs>。浏览器端使用 `NEXT_PUBLIC_API_URL`，服务端渲染使用 `API_INTERNAL_URL`；本地跨端口开发必须把 API 地址写成与页面相同的 `localhost` 主机名，Cookie 才能按同站规则发送。
 
-首次启动前，请把 `apps/web/.env.example` 中变量写入 `.env.local`，把 `apps/api/.env.example` 写入 `.env`。示例中的 `PUBLIC_MEDIA_URL` 指向本地 API 的媒体路由；Compose 会在运行时把它改为同源 `/media`，由 Caddy 直接提供公开衍生图。
+若 3001 端口已被占用，请同步修改 `apps/api/.env` 中的 `PORT` 和 `PUBLIC_MEDIA_URL`，以及 `apps/web/.env.local` 中的 `NEXT_PUBLIC_API_URL` 和 `API_INTERNAL_URL`。Compose 会在运行时把媒体地址改为同源 `/media`，由 Caddy 直接提供公开衍生图。
+
+未登录时访问后台会跳转至 `/admin/login`。启动开发服务后，可运行 `node --test apps/web/test/admin-login.test.mjs` 验证后台入口和登录表单。
 
 ## Docker Compose
 
@@ -99,7 +102,9 @@ docker compose --env-file .env.docker run --rm api \
 - B 站视频只在点击后加载播放器，不下载或代理视频。
 - 应援信息不展示实时募资数字、金额、付款入口、报名表或个人名单。
 
-部署后可用的图片仍取决于管理员上传的具体授权素材。仓库不包含未经确认的真人照片；首页先以原创噜噜插画、字体和版式完成。
+公开页面使用站长提供的 19 张站内设计配图，含电吉他人像抠图。网页衍生图放在 `apps/web/public/portraits`，原片与透明 PNG 母版不进入发布包。配图只装饰页面，不写入图库、授权计数或具体场次的返图。首页封套、人物照、舞台和专题优先使用后台已授权的图片，缺失或加载失败时显示对应配图。
+
+配图的选片、焦点和替代文本由 `apps/web/src/components/Portrait.tsx` 管理。替换配图时同步更新三档 WebP 及尺寸，保留原署名并清除 EXIF。静态配图不受后台下线开关控制，撤回时需删除相应文件和引用，重新发布并清理缓存。
 
 ## 验证命令
 

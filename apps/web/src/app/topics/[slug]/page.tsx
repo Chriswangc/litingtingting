@@ -1,5 +1,7 @@
+import { PhotoDepth } from "@/components/PhotoDepth";
+import { Portrait } from "@/components/Portrait";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AlbumLink";
 import { notFound } from "next/navigation";
 import { getItem } from "@/lib/api";
 import { asRecord, formatDate, list, text } from "@/lib/data";
@@ -27,9 +29,9 @@ export default async function TopicPage({ params }: { params: Promise<{ slug: st
           <h1>{text(data.headline)}</h1>
           <p>{text(data.intro)}</p>
         </div>
-        <div className="topic-hero-art">
-          <MediaImage item={item} mediaId={String(list(data.mediaIds)[0] || "")} eager />
-        </div>
+        <PhotoDepth className="topic-hero-art">
+          <MediaImage item={item} mediaId={String(list(data.mediaIds)[0] || "")} eager fallback={<Portrait name="blue" eager decorative />} />
+        </PhotoDepth>
       </section>
       <section className="topic-timeline section-pad">
         <header className="section-header"><div><p className="eyebrow">MILESTONES / 纪念节点</p><h2>{text(data.kind)}的成长刻度</h2></div></header>

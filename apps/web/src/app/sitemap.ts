@@ -1,9 +1,10 @@
+import { memorialPath } from "@/lib/memorial";
 import type { MetadataRoute } from "next";
 import { getSitemapEntries } from "@/lib/api";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-  const staticPaths = ["", "/about", "/timeline", "/stages", "/gallery", "/videos", "/quotes", "/guide", "/support"];
+  const staticPaths = ["", memorialPath, "/about", "/timeline", "/stages", "/gallery", "/videos", "/quotes", "/guide", "/support"];
   const dynamic = await getSitemapEntries();
   return [
     ...staticPaths.map((path) => ({ url: `${base}${path || "/"}`, lastModified: new Date(), changeFrequency: "weekly" as const, priority: path ? 0.7 : 1 })),

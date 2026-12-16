@@ -53,21 +53,33 @@ export default function AdminContentPage() {
   });
   return (
     <div>
-      <div className="admin-page-head"><div><p>CONTENT</p><h1>内容与发布</h1><span>所有修改先生成新的不可变修订版；公开页面只读取管理员发布的版本。</span></div><Button type="primary" icon={<PlusOutlined />} onClick={() => { form.setFieldsValue({ type: "TIMELINE", data: JSON.stringify(templates.TIMELINE, null, 2) }); setOpen(true); }}>新建草稿</Button></div>
+      <div className="admin-page-head"><div><p>内容管理</p><h1>内容与发布</h1><span>所有修改先生成新的不可变修订版；公开页面只读取管理员发布的版本。</span></div><Button type="primary" icon={<PlusOutlined />} onClick={() => { form.setFieldsValue({ type: "TIMELINE", data: JSON.stringify(templates.TIMELINE, null, 2) }); setOpen(true); }}>新建草稿</Button></div>
       <div className="admin-card">
-        <Table<Entry>
-          rowKey="id"
-          loading={list.isLoading}
-          dataSource={list.data || []}
-          pagination={{ pageSize: 12 }}
-          columns={[
-            { title: "标题", dataIndex: "title", render: (value, row) => <a className="admin-title-link" href={`/admin/content/${row.id}`}>{value}</a> },
-            { title: "栏目", dataIndex: "type", render: (value: ContentType) => <Tag>{contentLabels[value]}</Tag> },
-            { title: "最新修订", render: (_, row) => `v${row.revisions[0]?.version || 0}` },
-            { title: "状态", render: (_, row) => row.publishedRevisionId ? <Tag color="success">已发布</Tag> : row.revisions[0]?.submittedAt ? <Tag color="processing">待管理员发布</Tag> : <Tag>草稿</Tag> },
-            { title: "操作", render: (_, row) => <a href={`/admin/content/${row.id}`}>编辑与版本 →</a> },
-          ]}
-        />
+        <div className="admin-page-table">
+          <Table<Entry>
+            rowKey="id"
+            loading={list.isLoading}
+            dataSource={list.data || []}
+            pagination={{ pageSize: 12 }}
+            scroll={{ x: 760 }}
+            columns={[
+              { title: "标题", dataIndex: "title", render: (value, row) => <a className="admin-title-link" href={`/admin/content/${row.id}`}>{value}</a> },
+              { title: "栏目", dataIndex: "type", render: (value: ContentType) => <Tag>{contentLabels[value]}</Tag> },
+              { title: "最新修订", render: (_, row) => `v${row.revisions[0]?.version || 0}` },
+              { title: "状态", render: (_, row) => row.publishedRevisionId ? <Tag color="success">已发布</Tag> : row.revisions[0]?.submittedAt ? <Tag color="processing">待管理员发布</Tag> : <Tag>草稿</Tag> },
+              { title: "操作", render: (_, row) => <a href={`/admin/content/${row.id}`}>编辑与版本 →</a> },
+            ]}
+          />
+        </div>
+        <div className="admin-recent-list admin-page-list">
+          {list.isLoading && <div className="admin-empty">正在读取内容记录…</div>}
+          {(list.data || []).map((row) => (
+            <a className="admin-recent-item" href={`/admin/content/${row.id}`} key={row.id}>
+              <div><strong>{row.title}</strong><span>{contentLabels[row.type]} · v{row.revisions[0]?.version || 0}</span></div>
+              {row.publishedRevisionId ? <Tag color="success">已发布</Tag> : row.revisions[0]?.submittedAt ? <Tag color="processing">待发布</Tag> : <Tag>草稿</Tag>}
+            </a>
+          ))}
+        </div>
       </div>
       <Modal open={open} title="新建内容草稿" onCancel={() => setOpen(false)} onOk={() => form.submit()} okText="创建草稿" width={760} confirmLoading={create.isPending} destroyOnHidden>
         <Alert type="info" showIcon title="先保存草稿，再进入版本页提交与发布。编辑不能直接发布。" className="admin-alert" />

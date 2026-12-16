@@ -43,7 +43,7 @@ export default function AdminMediaPage() {
   });
   return (
     <div>
-      <div className="admin-page-head"><div><p>RIGHTS & MEDIA</p><h1>授权媒体库</h1><span>先登记授权，再上传。原图留在私有卷，公开端只读取去除 EXIF 的 AVIF / WebP / JPEG 衍生图。</span></div></div>
+      <div className="admin-page-head"><div><p>素材与授权</p><h1>授权媒体库</h1><span>先登记授权，再上传。原图留在私有卷，公开端只读取去除 EXIF 的 AVIF / WebP / JPEG 衍生图。</span></div></div>
       <Alert type="warning" showIcon icon={<SafetyCertificateOutlined />} title="公开不等于授权" description="仅上传已明确允许本站托管的照片、返图或饭绘。授权范围、凭证位置和署名为必填项；素材处于待确认或已撤销状态时，发布校验会直接阻止上线。" className="admin-alert" />
       <Row gutter={[20, 20]}>
         <Col xs={24} xl={9}>

@@ -1,29 +1,31 @@
-import Link from "next/link";
+import Link from "./AlbumLink";
 import type { SiteData } from "@/lib/types";
-import { Arrow } from "./ArchiveArt";
+import { memorialPath, memorialTitle } from "@/lib/memorial";
 import { Lulu } from "./Lulu";
 
 export function SiteFooter({ site }: { site: SiteData }) {
   return (
     <footer className="site-footer closing">
       <div className="wrap">
-        <div className="footer-invite">
-          <div>
-            <h2>听听入坑指南</h2>
-            <p>从人物档案读起，再选一场公演，看看听听在舞台上的样子。</p>
-            <Link className="btn btn--primary" href="/guide">打开入坑指南 <Arrow /></Link>
-          </div>
-          <Lulu variant="peek" />
-        </div>
-        <div className="footer-info">
+        <div className="footer-index">
+          <Link href="/#top" className="lg-home" aria-label="返回首页">
+            <Lulu variant="peek" />
+            李婷个人站
+          </Link>
           <nav aria-label="页尾导航">
-            <Link href="/" className="m-link m-link--bare">首页</Link>
-            {site.navigation.map((item) => <Link className="m-link m-link--bare" key={item.href} href={item.href}>{item.label}</Link>)}
+            {site.navigation.map((item) => (
+              <Link className="m-link m-link--bare" href={item.href} key={item.href}>
+                {item.label}
+              </Link>
+            ))}
+            <Link className="m-link m-link--bare" href={memorialPath}>
+              {memorialTitle}
+            </Link>
           </nav>
-          <div className="footer-bottom">
-            <p>{site.disclaimer}</p>
-            <p>© 2026 {site.name} · 资料更新 {site.updatedAt}</p>
-          </div>
+        </div>
+        <div className="footer-legal">
+          <p>{site.disclaimer}</p>
+          <p>资料更新 {site.updatedAt}</p>
         </div>
       </div>
     </footer>

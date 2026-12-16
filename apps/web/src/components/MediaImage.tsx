@@ -1,34 +1,37 @@
-import { findMedia } from "@/lib/media";
+import type { ReactNode } from "react";
+import { findMedia, mediaUrl } from "@/lib/media";
 import type { ContentItem } from "@/lib/types";
+import { CoverPhoto } from "./CoverPhoto";
 
 export function MediaImage({
   item,
   mediaId,
-  className = "",
+  className,
   eager = false,
+  fallback = <span className="media-unavailable">这张照片暂时无法显示。</span>,
 }: {
-  item: ContentItem;
+  item?: ContentItem | null;
   mediaId?: string | null;
   className?: string;
   eager?: boolean;
+  fallback?: ReactNode;
 }) {
-  const media = findMedia(item, mediaId);
-  const candidate =
-    media?.derivatives.filter((variant) => variant.format === "webp").sort((a, b) => b.width - a.width)[0] ||
-    media?.derivatives[0];
-  if (!candidate) {
-    return <div className={`image-placeholder ${className}`} role="img" aria-label="星光黑胶唱片插画" />;
-  }
+  const media = item && findMedia(item, mediaId);
+  if (media?.rightsStatus !== "AUTHORIZED") return fallback;
+  const src = mediaUrl(media, ["webp", "avif", "jpeg"]);
+  if (!src) return fallback;
   return (
-    <img
+    <CoverPhoto
+      key={src}
       className={className}
-      src={candidate.url}
-      alt={media?.altText || ""}
-      width={media?.width}
-      height={media?.height}
+      src={src}
+      alt={media.altText}
+      width={media.width}
+      height={media.height}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : "auto"}
       decoding="async"
+      fallback={fallback}
     />
   );
 }

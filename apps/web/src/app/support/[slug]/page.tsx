@@ -1,9 +1,10 @@
+import { PhotoDepth } from "@/components/PhotoDepth";
+import { Portrait } from "@/components/Portrait";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/AlbumLink";
 import { notFound } from "next/navigation";
 import { getItem } from "@/lib/api";
 import { asRecord, formatDate, list, text } from "@/lib/data";
-import { Lulu } from "@/components/Lulu";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   try {
@@ -30,7 +31,7 @@ export default async function SupportDetail({ params }: { params: Promise<{ slug
           <p>{text(data.summary)}</p>
           <div className="tag-row">{list(data.tags).map((tag) => <span key={String(tag)}>{String(tag)}</span>)}</div>
         </div>
-        <Lulu variant="peek" />
+        <PhotoDepth className="support-portrait"><Portrait name="hearts" eager decorative /></PhotoDepth>
       </article>
       <section className="support-body section-pad">
         {text(data.guide) && <div><p className="eyebrow">GUIDE / 参与前先读</p><h2>公开指引</h2><p>{text(data.guide)}</p></div>}

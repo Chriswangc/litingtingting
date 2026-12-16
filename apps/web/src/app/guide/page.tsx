@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getList } from "@/lib/api";
 import { asRecord, list, number, text } from "@/lib/data";
-import { Lulu } from "@/components/Lulu";
 import { PageIntro } from "@/components/PageIntro";
 
 export const metadata: Metadata = { title: "入坑指南", description: "面向新粉丝的李婷入坑顺序、舞台观看方式与官方渠道指南。" };
@@ -11,7 +10,7 @@ export default async function GuidePage() {
   const guides = [...items].sort((a, b) => number(asRecord(a.data).order) - number(asRecord(b.data).order));
   return (
     <>
-      <PageIntro index="07" eyebrow="NEW FAN GUIDE / 入坑指南" title={<>现在入坑，<br />正好赶上她成长。</>} lead="不用一次补齐所有年份。先认识她是谁，再学会怎么看公演，最后把完整舞台交还给官方渠道。" accent="lemon" aside={<Lulu variant="walking" />} />
+      <PageIntro photo="terrace" index="07" eyebrow="NEW FAN GUIDE / 入坑指南" title={<>现在入坑，<br />正好赶上她成长。</>} lead="不用一次补齐所有年份。先认识她是谁，再学会怎么看公演，最后把完整舞台交还给官方渠道。" accent="lemon" />
       <section className="guide-section section-pad">
         {!guides.length && <div className="empty-state">入坑指南正在整理。</div>}
         {guides.map((entry, index) => {

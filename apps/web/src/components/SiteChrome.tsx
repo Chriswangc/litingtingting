@@ -1,9 +1,11 @@
 "use client";
 
+import { TransitionProvider } from "./TransitionProvider";
+import { memorialPath } from "@/lib/memorial";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-export function SiteChrome({ children, header, footer }: { children: React.ReactNode; header: React.ReactNode; footer: React.ReactNode }) {
+export function SiteChrome({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
   const pathname = usePathname();
   useEffect(() => {
     if (pathname !== "/") return;
@@ -35,12 +37,20 @@ export function SiteChrome({ children, header, footer }: { children: React.React
     };
   }, [pathname]);
 
-  if (pathname.startsWith("/admin")) return <>{children}</>;
+  if (pathname.startsWith("/admin")) {
+    return (
+      <>
+        <a className="skip-link" href="#main-content">
+          跳到主要内容
+        </a>
+        {children}
+      </>
+    );
+  }
   return (
-    <>
-      {header}
+    <TransitionProvider>
       {children}
-      {footer}
-    </>
+      {pathname !== memorialPath && footer}
+    </TransitionProvider>
   );
 }
