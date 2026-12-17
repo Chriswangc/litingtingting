@@ -12,7 +12,7 @@ const adminContentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' https://res.connect.qq.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://iili.io https://*.iili.io https://freeimage.host https://*.freeimage.host",
   "font-src 'self' data:",
   "frame-src https://graph.qq.com https://*.qq.com",
   `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}${process.env.NODE_ENV === "production" ? "" : " ws: wss:"}`,

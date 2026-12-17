@@ -5,6 +5,7 @@ import { Modal } from "antd";
 import { CoverPhoto } from "./CoverPhoto";
 import { mediaDepthUrl, mediaUrl } from "@/lib/media";
 import type { ContentItem, MediaView } from "@/lib/types";
+import { galleryMediaProxyPath } from "@/lib/gallery-media-proxy";
 import { LayeredPhoto } from "./LayeredPhoto";
 
 type Entry = {
@@ -34,7 +35,8 @@ export function GalleryArchive({ items }: { items: ContentItem[] }) {
   if (!entries.length) return null;
   const entry = active === null ? null : entries[active];
   const fullImage = mediaUrl(entry?.media, ["webp", "avif", "jpeg"]);
-  const depth = mediaDepthUrl(entry?.media);
+  const renderImage = galleryMediaProxyPath(fullImage);
+  const depth = galleryMediaProxyPath(mediaDepthUrl(entry?.media));
   const unavailable = (
     <span className="media-unavailable">这张照片暂时无法显示。</span>
   );
@@ -82,11 +84,11 @@ export function GalleryArchive({ items }: { items: ContentItem[] }) {
       >
         {entry && (
           <figure>
-            {fullImage ? (
+            {fullImage && renderImage ? (
               depth ? (
                 <LayeredPhoto
                   key={fullImage}
-                  src={fullImage}
+                  src={renderImage}
                   alt={entry.media?.altText || entry.caption}
                   width={entry.media?.width || 1600}
                   height={entry.media?.height || 1000}

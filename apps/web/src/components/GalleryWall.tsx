@@ -9,6 +9,7 @@ import {
   type CSSProperties,
 } from "react";
 import type { GalleryPublicData } from "@/lib/types";
+import { galleryMediaProxyPath } from "@/lib/gallery-media-proxy";
 import styles from "./GalleryWall.module.css";
 import { LayeredPhoto } from "./LayeredPhoto";
 
@@ -45,7 +46,8 @@ function depthSource(item: GalleryItem, attempt = 0) {
     [...item.variants]
       .filter((candidate) => candidate.width <= 1600)
       .sort((left, right) => right.width - left.width)[0] ?? item.variants[0];
-  return retryUrl(variant?.url ?? "", attempt);
+  const original = retryUrl(variant?.url ?? "", attempt);
+  return galleryMediaProxyPath(original) ?? original;
 }
 
 function packRows(items: GalleryItem[], width: number): GalleryRow[] {
@@ -403,7 +405,7 @@ export function GalleryWall({
                     width={active.width}
                     height={active.height}
                     alt={active.altText}
-                    depthUrl={active.depthUrl}
+                    depthUrl={galleryMediaProxyPath(active.depthUrl)}
                     depthStrength={active.depthStrength}
                     depthCutoff={active.depthCutoff}
                     depthStatus={active.depthStatus}

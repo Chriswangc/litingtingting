@@ -349,13 +349,7 @@
   }
 
   .close {
-    top: max(14px, env(safe-area-inset-top));
-    right: 14px;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: rgb(248 246 240 / 9%);
-    font-size: 25px;
+    display: none;
   }
 
   .viewerCard {
