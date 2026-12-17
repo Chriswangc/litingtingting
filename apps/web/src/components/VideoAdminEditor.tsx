@@ -249,7 +249,7 @@ export function VideoAdminEditor({ id }: { id?: string }) {
   }
   const initial = latest ? toFormValues(latest.data) : defaults;
   const values = { ...initial, ...watched };
-  const admin = me.data?.user.role === "ADMIN";
+  const admin = me.data?.user.role !== "EDITOR";
 
   return (
     <div>

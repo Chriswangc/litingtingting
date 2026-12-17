@@ -82,7 +82,7 @@ async function main() {
   }
 
   const admin = await prisma.user.findFirst({
-    where: { role: "ADMIN", active: true },
+    where: { role: { in: ["SUPER_ADMIN", "ADMIN"] }, active: true },
     orderBy: { createdAt: "asc" },
   });
   if (!admin) throw new Error("还没有可用管理员，无法记录图库迁移");

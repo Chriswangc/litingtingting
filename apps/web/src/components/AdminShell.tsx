@@ -3,6 +3,7 @@
 import {
   AppstoreOutlined,
   AuditOutlined,
+  CheckSquareOutlined,
   CloseOutlined,
   FileTextOutlined,
   HistoryOutlined,
@@ -28,6 +29,7 @@ const menu = [
   { key: "/admin/media", icon: <PictureOutlined />, label: "授权媒体库" },
   { key: "/admin/gallery", icon: <PictureFilled />, label: "影像收藏" },
   { key: "/admin/settings", icon: <SettingOutlined />, label: "站点配置" },
+  { key: "/admin/approvals", icon: <CheckSquareOutlined />, label: "准入审核" },
   { key: "/admin/users", icon: <TeamOutlined />, label: "账号与权限" },
   { key: "/admin/audit", icon: <AuditOutlined />, label: "操作记录" },
 ];
@@ -37,11 +39,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [isCompact, setIsCompact] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const login = pathname === "/admin/login";
+  const publicPage = ["/admin/login", "/admin/super-login", "/admin/access"].includes(pathname);
   const me = useQuery({
     queryKey: ["admin-me"],
     queryFn: () => adminFetch<{ user: AdminUser }>("/auth/me"),
-    enabled: !login,
+    enabled: !publicPage,
     retry: false,
   });
 
@@ -60,7 +62,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     setMenuOpen(false);
   }, [pathname]);
 
-  if (login) return <div className="admin-login-page">{children}</div>;
+  if (publicPage) return <div className={pathname === "/admin/access" ? "admin-access-shell" : "admin-login-page"}>{children}</div>;
   if (me.isLoading) return <div className="admin-loading"><Spin size="large" /></div>;
   const user = me.data?.user;
   if (!user) {
@@ -110,7 +112,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           selectedKeys={[selected]}
           items={menu.map((item) => ({
             ...item,
-            disabled: (item.key === "/admin/users" || item.key === "/admin/audit") && user.role !== "ADMIN",
+            disabled:
+              (item.key === "/admin/users" || item.key === "/admin/approvals") &&
+              user.role !== "SUPER_ADMIN",
           }))}
           onClick={({ key }) => {
             setMenuOpen(false);
@@ -136,8 +140,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             )}
             <span className="admin-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span>
             <div className="admin-user">
-              <div><b>{user.name}</b><span className="admin-role">{user.role === "ADMIN" ? "管理员" : "编辑"}</span></div>
-              <small>{user.email}</small>
+              <div>
+                <b>{user.name}</b>
+                <span className="admin-role">
+                  {user.role === "SUPER_ADMIN" ? "超级管理员" : user.role === "ADMIN" ? "管理员" : "编辑"}
+                </span>
+              </div>
+              <small>{user.email || "QQ 已验证"}</small>
             </div>
           </div>
           <Button className="admin-logout" icon={<LogoutOutlined />} aria-label="退出登录" onClick={logout}>

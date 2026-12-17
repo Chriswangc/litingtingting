@@ -83,14 +83,19 @@ export function StageArchive({ items }: { items: StageArchiveEntry[] }) {
                 <time>{entry.date.replaceAll("-", ".")}</time>
                 <em>{entry.appearance}</em>
               </p>
-              <h2>{entry.title}</h2>
+              <h2 title={entry.title}>{entry.title}</h2>
               <strong>{entry.production}</strong>
               <p>{entry.summary}</p>
               <div className="tag-row">
                 {entry.clipCount > 0 && <span>直拍 {entry.clipCount}</span>}
-                {entry.tags.map((tag) => (
+                {entry.tags.slice(0, 3).map((tag) => (
                   <span key={tag}>{tag}</span>
                 ))}
+                {entry.tags.length > 3 && (
+                  <span aria-label={`另有 ${entry.tags.length - 3} 个标签`}>
+                    +{entry.tags.length - 3}
+                  </span>
+                )}
               </div>
               <i>查看舞台档案 ↗</i>
             </div>

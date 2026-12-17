@@ -8,8 +8,27 @@ datasource db {
 }
 
 enum Role {
+  SUPER_ADMIN
   ADMIN
   EDITOR
+}
+
+enum AccessApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AccessApplicationEventType {
+  SUBMITTED
+  RESUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum QqAuthFlowPurpose {
+  LOGIN
+  BIND
 }
 
 enum ContentType {
@@ -56,21 +75,104 @@ enum PhotoDepthStatus {
 }
 
 model User {
-  id             String             @id @default(uuid()) @db.Uuid
-  email          String             @unique
-  name           String
-  role           Role
-  passwordHash   String
-  active         Boolean            @default(true)
-  createdAt      DateTime           @default(now())
-  updatedAt      DateTime           @updatedAt
-  sessions       Session[]
-  revisions      ContentRevision[]
-  media          MediaAsset[]
-  galleryPhotos  GalleryPhoto[]
-  galleryUploads GalleryUploadJob[]
-  auditLogs      AuditLog[]
-  settingChanges SiteSetting[]
+  id                   String                   @id @default(uuid()) @db.Uuid
+  email                String?                  @unique
+  name                 String
+  role                 Role
+  passwordHash         String?
+  active               Boolean                  @default(true)
+  pocket48Id           String?
+  pocket48IdNormalized String?                  @unique
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  sessions             Session[]
+  qqIdentity           QqIdentity?
+  reviewedApplications AccessApplication[]      @relation("ReviewedBy")
+  accessEvents         AccessApplicationEvent[]
+  qqAuthFlows          QqAuthFlow[]
+  revisions            ContentRevision[]
+  media                MediaAsset[]
+  galleryPhotos        GalleryPhoto[]
+  galleryUploads       GalleryUploadJob[]
+  auditLogs            AuditLog[]
+  settingChanges       SiteSetting[]
+}
+
+model QqIdentity {
+  id                  String               @id @default(uuid()) @db.Uuid
+  appId               String
+  openId              String
+  userId              String?              @unique @db.Uuid
+  user                User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  application         AccessApplication?
+  applicationSessions ApplicationSession[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  @@unique([appId, openId])
+}
+
+model ApplicationSession {
+  id         String     @id @default(uuid()) @db.Uuid
+  tokenHash  String     @unique
+  identityId String     @db.Uuid
+  identity   QqIdentity @relation(fields: [identityId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime   @default(now())
+
+  @@index([identityId])
+  @@index([expiresAt])
+}
+
+model QqAuthFlow {
+  id          String            @id @default(uuid()) @db.Uuid
+  stateHash   String            @unique
+  browserHash String
+  purpose     QqAuthFlowPurpose
+  userId      String?           @db.Uuid
+  user        User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime          @default(now())
+
+  @@index([expiresAt])
+}
+
+model AccessApplication {
+  id                   String                   @id @default(uuid()) @db.Uuid
+  identityId           String                   @unique @db.Uuid
+  identity             QqIdentity               @relation(fields: [identityId], references: [id], onDelete: Cascade)
+  status               AccessApplicationStatus  @default(PENDING)
+  name                 String
+  pocket48Id           String
+  pocket48IdNormalized String
+  revision             Int                      @default(1)
+  decisionReason       String?
+  reviewedById         String?                  @db.Uuid
+  reviewedBy           User?                    @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt           DateTime?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  events               AccessApplicationEvent[]
+
+  @@index([status, createdAt])
+  @@index([pocket48IdNormalized])
+}
+
+model AccessApplicationEvent {
+  id            String                     @id @default(uuid()) @db.Uuid
+  applicationId String                     @db.Uuid
+  application   AccessApplication          @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  type          AccessApplicationEventType
+  name          String
+  pocket48Id    String
+  revision      Int
+  actorId       String?                    @db.Uuid
+  actor         User?                      @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  note          String?
+  createdAt     DateTime                   @default(now())
+
+  @@index([applicationId, createdAt])
 }
 
 model Session {

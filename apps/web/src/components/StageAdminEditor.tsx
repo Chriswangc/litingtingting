@@ -297,7 +297,7 @@ export function StageAdminEditor({ id }: { id?: string }) {
   const initialValues = latest ? toFormValues(latest.data) : newDefaults;
   const values: FormValues = { ...initialValues, ...watched };
   const clips = previewClips(values.clips);
-  const admin = me.data?.user.role === "ADMIN";
+  const admin = me.data?.user.role !== "EDITOR";
 
   return (
     <div>

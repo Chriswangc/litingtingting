@@ -2,6 +2,9 @@ packages:
   - apps/*
   - packages/*
 
+overrides:
+  "@modelcontextprotocol/server": "2.3.0"
+
 allowBuilds:
   "@vgpu/adapter-node": true
   "@prisma/client": true

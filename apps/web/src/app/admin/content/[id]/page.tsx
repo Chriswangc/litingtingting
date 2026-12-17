@@ -55,7 +55,7 @@ export default function ContentEditorPage() {
   return (
     <div>
       <Button className="admin-back-button" type="text" icon={<ArrowLeftOutlined />} onClick={() => router.push("/admin/content")}>返回内容列表</Button>
-      <div className="admin-page-head"><div><p>修订工作区</p><h1>{item.title}</h1><span>{contentLabels[item.type]} · /{item.slug}</span></div><Space wrap><Button icon={<SendOutlined />} loading={action.isPending} onClick={() => action.mutate("submit")}>提交此修订版</Button>{me.data?.user.role === "ADMIN" && (item.publishedRevisionId ? <Popconfirm title="确定下线当前公开版本？" onConfirm={() => action.mutate("unpublish")}><Button danger>下线公开版本</Button></Popconfirm> : <Button type="primary" icon={<CheckCircleOutlined />} loading={action.isPending} onClick={() => action.mutate("publish")}>发布最新修订版</Button>)}</Space></div>
+      <div className="admin-page-head"><div><p>修订工作区</p><h1>{item.title}</h1><span>{contentLabels[item.type]} · /{item.slug}</span></div><Space wrap><Button icon={<SendOutlined />} loading={action.isPending} onClick={() => action.mutate("submit")}>提交此修订版</Button>{me.data?.user.role !== "EDITOR" && (item.publishedRevisionId ? <Popconfirm title="确定下线当前公开版本？" onConfirm={() => action.mutate("unpublish")}><Button danger>下线公开版本</Button></Popconfirm> : <Button type="primary" icon={<CheckCircleOutlined />} loading={action.isPending} onClick={() => action.mutate("publish")}>发布最新修订版</Button>)}</Space></div>
       {!item.publishedRevisionId && <Alert type="info" showIcon title="当前仍为草稿或已下线。只有管理员点击发布后，公开 API 才会返回该修订版。" className="admin-alert" />}
       <div className="admin-editor-grid">
         <Card title={`最新修订 v${latest?.version} · 结构化内容`} extra={<span className="admin-muted">{latest?.submittedAt ? "已提交" : "草稿"}</span>}>

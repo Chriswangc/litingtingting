@@ -117,6 +117,8 @@ export default function AdminGalleryPage() {
   const allPhotos = gallery.data?.photos || [];
 
   const [newCategory, setNewCategory] = useState("");
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [categoryReturnToUpload, setCategoryReturnToUpload] = useState(false);
   const [editingCategory, setEditingCategory] = useState<{
     id: string;
     name: string;
@@ -128,6 +130,7 @@ export default function AdminGalleryPage() {
   const [editPhoto, setEditPhoto] = useState<GalleryPhoto | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const categorySaving = useRef(false);
+  const categoryAdding = useRef(false);
 
   const visiblePhotos = useMemo(
     () =>
@@ -160,17 +163,33 @@ export default function AdminGalleryPage() {
 
   const addCategory = async () => {
     const name = newCategory.trim();
-    if (!name) return;
-    const added = await act(
-      "category:add",
-      () =>
-        adminFetch("/admin/gallery/categories", {
-          method: "POST",
-          body: JSON.stringify({ name }),
-        }),
-      "分类已添加",
-    );
-    if (added) setNewCategory("");
+    if (!name || categoryAdding.current) return;
+    categoryAdding.current = true;
+    try {
+      const added = await act(
+        "category:add",
+        () =>
+          adminFetch("/admin/gallery/categories", {
+            method: "POST",
+            body: JSON.stringify({ name }),
+          }),
+        "分类已添加",
+      );
+      if (added) {
+        setNewCategory("");
+        setCategoryModalOpen(false);
+        setCategoryReturnToUpload(false);
+        if (categoryReturnToUpload) setUploadOpen(true);
+      }
+    } finally {
+      categoryAdding.current = false;
+    }
+  };
+
+  const openCategoryDialog = (returnToUpload = false) => {
+    setNewCategory("");
+    setCategoryReturnToUpload(returnToUpload);
+    setCategoryModalOpen(true);
   };
 
   const saveCategory = async () => {
@@ -261,31 +280,22 @@ export default function AdminGalleryPage() {
           className="gallery-admin__categories"
           title="分类与顺序"
           extra={
-            <span className="gallery-admin__count">
-              {categories.length} 个分类
-            </span>
+            <div className="gallery-admin__categories-extra">
+              <span className="gallery-admin__count">
+                {categories.length} 个分类
+              </span>
+              <Button
+                size="small"
+                icon={<PlusOutlined />}
+                onClick={() => openCategoryDialog()}
+              >
+                新建分类
+              </Button>
+            </div>
           }
         >
-          <div className="gallery-admin__category-add">
-            <Input
-              value={newCategory}
-              maxLength={24}
-              placeholder="例如：舞台、日常、见面会"
-              aria-label="新分类名称"
-              onChange={(event) => setNewCategory(event.target.value)}
-              onPressEnter={() => void addCategory()}
-            />
-            <Button
-              icon={<PlusOutlined />}
-              loading={busy === "category:add"}
-              disabled={!newCategory.trim()}
-              onClick={() => void addCategory()}
-            >
-              添加
-            </Button>
-          </div>
           <p className="gallery-admin__hint">
-            拖动调整公开顺序；停用后分类中的照片仍会保留，但不会显示。
+            拖动调整公开顺序；停用后分类中的照片仍会保留，但不会显示。分类中还有照片时不能删除。
           </p>
           <div className="gallery-admin__category-list">
             {categories.map((category, index) => (
@@ -412,6 +422,11 @@ export default function AdminGalleryPage() {
                       size="small"
                       icon={<DeleteOutlined />}
                       aria-label={`删除${category.name}`}
+                      title={
+                        category._count.photos > 0
+                          ? "分类中还有照片，请先移动或移除照片"
+                          : `删除${category.name}`
+                      }
                       disabled={category._count.photos > 0}
                     />
                   </Popconfirm>
@@ -672,7 +687,45 @@ export default function AdminGalleryPage() {
         categories={categories.filter((item) => item.active)}
         onClose={() => setUploadOpen(false)}
         onChanged={refresh}
+        onCreateCategory={() => {
+          setUploadOpen(false);
+          openCategoryDialog(true);
+        }}
       />
+      <Modal
+        open={categoryModalOpen}
+        title="新建分类"
+        okText="添加分类"
+        cancelText="取消"
+        confirmLoading={busy === "category:add"}
+        okButtonProps={{ disabled: !newCategory.trim() }}
+        onOk={() => void addCategory()}
+        onCancel={() => {
+          if (busy !== "category:add") {
+            setCategoryModalOpen(false);
+            setCategoryReturnToUpload(false);
+          }
+        }}
+        destroyOnHidden
+      >
+        <div className="gallery-create-category">
+          <p>为照片建立一个新的公开分类。稍后可以调整顺序、名称或停用分类。</p>
+          <label>
+            <span>分类名称</span>
+            <Input
+              value={newCategory}
+              maxLength={24}
+              showCount
+              autoFocus
+              disabled={busy === "category:add"}
+              placeholder="例如：舞台、日常、见面会"
+              aria-label="新分类名称"
+              onChange={(event) => setNewCategory(event.target.value)}
+              onPressEnter={() => void addCategory()}
+            />
+          </label>
+        </div>
+      </Modal>
       <EditDialog
         photo={editPhoto}
         categories={categories}
@@ -691,11 +744,13 @@ function UploadDialog({
   categories,
   onClose,
   onChanged,
+  onCreateCategory,
 }: {
   open: boolean;
   categories: GalleryCategory[];
   onClose: () => void;
   onChanged: () => Promise<unknown>;
+  onCreateCategory: () => void;
 }) {
   const [files, setFiles] = useState<UploadFile[]>([]);
   const [alts, setAlts] = useState<Record<string, string>>({});
@@ -716,6 +771,13 @@ function UploadDialog({
     setSource("");
     setProgress({});
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (!categoryId || !categories.some((item) => item.id === categoryId)) {
+      setCategoryId(categories[0]?.id);
+    }
+  }, [categories, categoryId, open]);
 
   const submit = async () => {
     if (!categoryId) {
@@ -820,6 +882,11 @@ function UploadDialog({
           showIcon
           title="还没有可用分类"
           description="请先添加并启用一个分类，再上传照片。"
+          action={
+            <Button size="small" onClick={onCreateCategory}>
+              新建分类
+            </Button>
+          }
         />
       )}
       <div className="gallery-upload__grid">

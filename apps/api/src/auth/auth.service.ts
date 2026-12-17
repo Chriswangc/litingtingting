@@ -1,9 +1,9 @@
 import { randomBytes, createHash } from "node:crypto";
-import { Injectable, UnauthorizedException } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
+import { HttpException, HttpStatus, Injectable, UnauthorizedException } from "@nestjs/common";
 import { PrismaService } from "../prisma.service.js";
 import argon2 from "argon2";
 import type { AuthUser } from "./auth.types.js";
+import { canUsePasswordLogin, isSessionAlive, sessionExpiresAt } from "./auth.policy.js";
 
 const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -13,14 +13,13 @@ export class AuthService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
   ) {}
 
   checkRateLimit(ip: string) {
     const now = Date.now();
     const entry = this.attempts.get(ip);
     if (!entry || entry.resetAt < now) return;
-    if (entry.count >= 8) throw new UnauthorizedException("登录尝试过于频繁，请稍后再试");
+    if (entry.count >= 8) throw new HttpException("登录尝试过于频繁，请稍后再试", HttpStatus.TOO_MANY_REQUESTS);
   }
 
   private markFailure(ip: string) {
@@ -33,15 +32,21 @@ export class AuthService {
   async login(email: string, password: string, ip: string) {
     this.checkRateLimit(ip);
     const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
-    if (!user || !user.active || !(await argon2.verify(user.passwordHash, password))) {
+    if (!user || !canUsePasswordLogin(user) || !(await argon2.verify(user.passwordHash!, password))) {
       this.markFailure(ip);
-      throw new UnauthorizedException("邮箱或密码不正确");
+      throw new UnauthorizedException("超级管理员邮箱或密码不正确");
     }
     this.attempts.delete(ip);
+    return this.createSession(user);
+  }
+
+  async createSession(user: { id: string; email: string | null; name: string; role: AuthUser["role"] }) {
     const token = randomBytes(32).toString("base64url");
-    const ttl = Number(this.config.get("SESSION_TTL_HOURS") || 48);
-    const expiresAt = new Date(Date.now() + ttl * 60 * 60 * 1000);
-    await this.prisma.session.create({ data: { tokenHash: tokenHash(token), userId: user.id, expiresAt } });
+    const issuedAt = new Date();
+    const expiresAt = sessionExpiresAt(issuedAt);
+    await this.prisma.session.create({
+      data: { tokenHash: tokenHash(token), userId: user.id, expiresAt, createdAt: issuedAt },
+    });
     return { token, expiresAt, user: this.publicUser(user) };
   }
 
@@ -51,10 +56,7 @@ export class AuthService {
       where: { tokenHash: tokenHash(token) },
       include: { user: true },
     });
-    if (!session || session.expiresAt < new Date() || !session.user.active) throw new UnauthorizedException("登录已失效");
-    if (Date.now() - session.lastSeen.getTime() > 5 * 60_000) {
-      await this.prisma.session.update({ where: { id: session.id }, data: { lastSeen: new Date() } });
-    }
+    if (!session || !isSessionAlive(session) || !session.user.active) throw new UnauthorizedException("登录已失效，请重新验证身份");
     return this.publicUser(session.user);
   }
 
@@ -62,7 +64,7 @@ export class AuthService {
     if (token) await this.prisma.session.deleteMany({ where: { tokenHash: tokenHash(token) } });
   }
 
-  private publicUser(user: { id: string; email: string; name: string; role: AuthUser["role"] }): AuthUser {
+  private publicUser(user: { id: string; email: string | null; name: string; role: AuthUser["role"] }): AuthUser {
     return { id: user.id, email: user.email, name: user.name, role: user.role };
   }
 }

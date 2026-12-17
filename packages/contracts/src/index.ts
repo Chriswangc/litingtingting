@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const roles = ["ADMIN", "EDITOR"] as const;
+export const roles = ["SUPER_ADMIN", "ADMIN", "EDITOR"] as const;
 export const roleSchema = z.enum(roles);
 export type Role = z.infer<typeof roleSchema>;
 
@@ -532,12 +532,48 @@ export const galleryPhotoVisibilitySchema = z.object({
   visible: z.boolean(),
 });
 
-export const createUserSchema = z.object({
-  email: z.string().trim().email().max(200),
-  name: z.string().trim().min(1).max(80),
-  role: roleSchema.exclude(["ADMIN"]).or(roleSchema),
-  password: z.string().min(12).max(200),
-});
+export const accessApplicationInputSchema = z
+  .object({
+    name: z.string().trim().min(1, "请填写名字").max(80, "名字不能超过 80 个字符"),
+    pocket48Id: z
+      .string()
+      .trim()
+      .min(1, "请填写口袋 48 ID")
+      .max(80, "口袋 48 ID 不能超过 80 个字符")
+      .transform((value) => value.normalize("NFKC").replace(/\s+/g, " ")),
+  })
+  .strict();
+
+export function normalizePocket48Id(value: string) {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+}
+
+export const approveAccessApplicationSchema = z
+  .object({ role: z.enum(["ADMIN", "EDITOR"]) })
+  .strict();
+
+export const rejectAccessApplicationSchema = z
+  .object({ reason: z.string().trim().min(2, "请填写拒绝原因").max(500, "拒绝原因不能超过 500 个字符") })
+  .strict();
+
+export const updateAdminUserSchema = z
+  .object({
+    active: z.boolean().optional(),
+    role: z.enum(["SUPER_ADMIN", "ADMIN", "EDITOR"]).optional(),
+    name: z.string().trim().min(1, "请填写姓名").max(80, "姓名不能超过 80 个字符").optional(),
+    pocket48Id: z
+      .string()
+      .trim()
+      .min(1, "请填写口袋 48 ID")
+      .max(80, "口袋 48 ID 不能超过 80 个字符")
+      .transform((value) => value.normalize("NFKC").replace(/\s+/g, " "))
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (value) => Object.values(value).some((entry) => entry !== undefined),
+    "没有可更新的内容",
+  );
 
 export const settingSchema = z.object({
   value: z.record(z.string(), z.unknown()),

@@ -255,7 +255,7 @@ export function TimelineAdminEditor({ id }: { id?: string }) {
   const previewValues: FormValues = { ...initialValues, ...watched };
   const previewMedia = (mediaList.data || []).find((media) => media.id === previewValues.mediaId);
   const activeRevision = detail.data?.revisions.find((revision) => revision.id === activeRevisionId);
-  const admin = me.data?.user.role === "ADMIN";
+  const admin = me.data?.user.role !== "EDITOR";
   const mediaOptions = (mediaList.data || []).map((media) => ({
     value: media.id,
     label: `${media.filename} · ${media.rightsStatus === "AUTHORIZED" ? "已授权" : "不可公开"}`,

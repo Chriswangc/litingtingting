@@ -12,6 +12,15 @@ const app = await NestFactory.create<NestFastifyApplication>(AppModule, new Fast
   bufferLogs: true,
 });
 const config = app.get(ConfigService);
+const fastify = app.getHttpAdapter().getInstance();
+fastify.addHook("onRequest", async (_request, reply) => {
+  reply.headers({
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  });
+});
 await app.register(fastifyMultipart as never, { limits: { fileSize: 20 * 1024 * 1024, files: 1, fields: 8 } });
 await app.register(fastifyCookie as never);
 app.enableCors({

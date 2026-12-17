@@ -16,10 +16,10 @@
      api node_modules/.bin/tsx apps/api/scripts/export-public-snapshot.ts
    ```
 7. 使用该快照构建并启动 Web：`docker compose --env-file .env.docker up -d --build web caddy`。
-8. 用 `docker compose --env-file .env.docker run --rm -e ... api node apps/api/dist/create-admin.js` 创建第一位管理员。
+8. 用 `docker compose --env-file .env.docker run --rm -e ... api node apps/api/dist/create-admin.js` 创建第一位超级管理员；同一命令也可用 `ADMIN_USER_ID` 恢复已有 QQ 超级管理员。
 9. 需要初始档案时运行 `docker compose --env-file .env.docker run --rm api ./apps/api/node_modules/.bin/tsx apps/api/prisma/seed.ts`；种子不会覆盖同 slug 的已有内容。
 
-10. 登录 `/admin`，上传第一张已授权素材，再发布内容。
+10. 用超级管理员密码登录 `/admin`，审批需要访问后台的 QQ 申请，并上传第一张已授权素材、发布内容。
 
 公开页面使用 10 分钟后备刷新的 ISR。首次构建必须提供内容快照，否则构建会直接失败，避免把空页冻结进镜像。Web 缓存目录挂载在 `web_cache` 卷中；重建 Web 镜像后普通访问仍直接读取 ISR 产物。内容快照只是构建产物，数据库仍是唯一内容源。
 

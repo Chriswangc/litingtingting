@@ -108,7 +108,7 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      {me.data?.user.role === "ADMIN" && (
+      {me.data?.user.role !== "EDITOR" && (
         <div className="admin-tip">
           <span className="admin-tip-icon" aria-hidden="true"><TeamOutlined /></span>
           <div>

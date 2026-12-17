@@ -215,7 +215,7 @@ async function main() {
         tags,
         submittedAt: new Date(),
         publishedAt: new Date(),
-        createdById: (await prisma.user.findFirstOrThrow({ where: { role: "ADMIN" } })).id,
+        createdById: (await prisma.user.findFirstOrThrow({ where: { role: { in: ["SUPER_ADMIN", "ADMIN"] } } })).id,
       },
     });
     await prisma.contentEntry.update({
@@ -223,7 +223,7 @@ async function main() {
       data: { publishedRevisionId: revision.id, publishedYear: year, publishedKind: kind, publishedTags: tags },
     });
   }
-  const admin = await prisma.user.findFirstOrThrow({ where: { role: "ADMIN" } });
+  const admin = await prisma.user.findFirstOrThrow({ where: { role: { in: ["SUPER_ADMIN", "ADMIN"] } } });
   await prisma.siteSetting.upsert({
     where: { key: "activeTopic" },
     update: { value: { activeTopic: "team-sii-promotion" }, isPublic: true, updatedById: admin.id },

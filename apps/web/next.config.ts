@@ -1,5 +1,27 @@
 import type { NextConfig } from "next";
 
+const configuredApi = process.env.NEXT_PUBLIC_API_URL;
+let apiOrigin = "";
+try {
+  if (configuredApi) apiOrigin = new URL(configuredApi).origin;
+} catch {
+  apiOrigin = "";
+}
+
+const adminContentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' https://res.connect.qq.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "frame-src https://graph.qq.com https://*.qq.com",
+  `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}${process.env.NODE_ENV === "production" ? "" : " ws: wss:"}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   output: "standalone",
   transpilePackages: ["@liting/contracts"],
@@ -8,10 +30,24 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: "/admin/:path((?!login(?:/|$)).*)?",
+        source: "/admin/:path((?!login(?:/|$)|super-login(?:/|$)|access(?:/|$)).*)?",
         missing: [{ type: "cookie", key: "liting_session" }],
         destination: "/admin/login",
         permanent: false,
+      },
+    ];
+  },
+  async headers() {
+    return [
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: adminContentSecurityPolicy },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
       },
     ];
   },

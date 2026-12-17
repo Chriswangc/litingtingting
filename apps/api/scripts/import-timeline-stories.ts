@@ -37,7 +37,7 @@ async function main() {
   const admin = dryRun
     ? null
     : await prisma.user.findFirst({
-        where: { role: "ADMIN", active: true },
+        where: { role: { in: ["SUPER_ADMIN", "ADMIN"] }, active: true },
         orderBy: { createdAt: "asc" },
       });
   if (!dryRun && !admin) {

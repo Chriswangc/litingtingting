@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -12,19 +13,20 @@ import {
   Res,
   UseGuards,
 } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import {
   bilibiliSourcesSchema,
-  createUserSchema,
   mediaMetadataSchema,
+  normalizePocket48Id,
   settingSchema,
   supportCenterSchema,
+  updateAdminUserSchema,
   updateEntrySchema,
 } from "@liting/contracts";
 import { AuthGuard } from "./auth/auth.guard.js";
 import { CurrentUser, Roles } from "./auth/auth.decorators.js";
 import type { AuthUser } from "./auth/auth.types.js";
-import { hashPassword } from "./auth/auth.service.js";
 import { PrismaService } from "./prisma.service.js";
 import { ContentService } from "./content/content.service.js";
 import { MediaService } from "./media/media.service.js";
@@ -74,19 +76,19 @@ export class AdminController {
   }
 
   @Post("content/:id/publish")
-  @Roles("ADMIN")
+  @Roles("ADMIN", "SUPER_ADMIN")
   publish(@Param("id") id: string, @Body() body: unknown, @CurrentUser() user: AuthUser, @Req() request: FastifyRequest) {
     return this.content.publish(id, body, user, request.ip);
   }
 
   @Post("content/:id/unpublish")
-  @Roles("ADMIN")
+  @Roles("ADMIN", "SUPER_ADMIN")
   unpublish(@Param("id") id: string, @CurrentUser() user: AuthUser, @Req() request: FastifyRequest) {
     return this.content.unpublish(id, user, request.ip);
   }
 
   @Delete("content/:id")
-  @Roles("ADMIN")
+  @Roles("ADMIN", "SUPER_ADMIN")
   archive(@Param("id") id: string, @CurrentUser() user: AuthUser, @Req() request: FastifyRequest) {
     return this.content.archive(id, user, request.ip);
   }
@@ -122,7 +124,7 @@ export class AdminController {
   }
 
   @Delete("media/:id")
-  @Roles("ADMIN")
+  @Roles("ADMIN", "SUPER_ADMIN")
   archiveMedia(@Param("id") id: string, @CurrentUser() user: AuthUser, @Req() request: FastifyRequest) {
     return this.media.archive(id, user, request.ip);
   }
@@ -134,7 +136,7 @@ export class AdminController {
   }
 
   @Put("settings/:key")
-  @Roles("ADMIN")
+  @Roles("ADMIN", "SUPER_ADMIN")
   async updateSetting(@Param("key") key: string, @Body() body: unknown, @CurrentUser() user: AuthUser, @Req() request: FastifyRequest) {
     if (!/^[a-zA-Z][a-zA-Z0-9_-]{1,49}$/.test(key)) throw new Error("设置键名无效");
     const input = parseInput(settingSchema, body);
@@ -157,45 +159,106 @@ export class AdminController {
   }
 
   @Get("users")
-  @Roles("ADMIN")
+  @Roles("SUPER_ADMIN")
   async users() {
-    const users = await this.prisma.user.findMany({ orderBy: { createdAt: "asc" } });
-    return users.map(({ passwordHash: _passwordHash, ...user }) => user);
-  }
-
-  @Post("users")
-  @Roles("ADMIN")
-  async createUser(@Body() body: unknown, @CurrentUser() actor: AuthUser, @Req() request: FastifyRequest) {
-    const input = parseInput(createUserSchema, body);
-    const user = await this.prisma.user.create({
-      data: { email: input.email.toLowerCase(), name: input.name, role: input.role, passwordHash: await hashPassword(input.password) },
-      select: { id: true, email: true, name: true, role: true, active: true, createdAt: true },
+    return this.prisma.user.findMany({
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        active: true,
+        pocket48Id: true,
+        createdAt: true,
+        qqIdentity: { select: { id: true } },
+      },
     });
-    await this.audit.write(actor, "user.create", "User", user.id, { role: user.role }, request.ip);
-    return user;
   }
 
   @Put("users/:id")
-  @Roles("ADMIN")
+  @Roles("SUPER_ADMIN")
   async updateUser(
     @Param("id") id: string,
-    @Body() body: { active?: boolean; role?: "ADMIN" | "EDITOR" },
+    @Body() body: unknown,
     @CurrentUser() actor: AuthUser,
     @Req() request: FastifyRequest,
   ) {
-    if (body.role && !["ADMIN", "EDITOR"].includes(body.role)) throw new Error("角色无效");
-    if (id === actor.id && body.active === false) throw new Error("不能停用当前登录的管理员");
-    const user = await this.prisma.user.update({
-      where: { id },
-      data: { ...(typeof body.active === "boolean" ? { active: body.active } : {}), ...(body.role ? { role: body.role } : {}) },
-      select: { id: true, email: true, name: true, role: true, active: true },
-    });
-    await this.audit.write(actor, "user.update", "User", id, body, request.ip);
+    const input = parseInput(updateAdminUserSchema, body);
+    const data: Prisma.UserUpdateInput = {
+      ...(input.active !== undefined ? { active: input.active } : {}),
+      ...(input.role ? { role: input.role } : {}),
+      ...(input.name ? { name: input.name } : {}),
+      ...(input.pocket48Id
+        ? {
+            pocket48Id: input.pocket48Id,
+            pocket48IdNormalized: normalizePocket48Id(input.pocket48Id),
+          }
+        : {}),
+    };
+    let user;
+    try {
+      user = await this.prisma.$transaction(async (tx) => {
+        const current = await tx.user.findUnique({ where: { id } });
+        if (!current) throw new NotFoundException("账号不存在");
+        const nextRole = input.role ?? current.role;
+        const nextActive = input.active ?? current.active;
+        if (
+          current.role === "SUPER_ADMIN" &&
+          current.active &&
+          (nextRole !== "SUPER_ADMIN" || !nextActive)
+        ) {
+          const otherSuperAdmins = await tx.user.count({
+            where: { id: { not: id }, role: "SUPER_ADMIN", active: true },
+          });
+          if (otherSuperAdmins === 0) {
+            throw new ConflictException("不能停用、降级或删除最后一个超级管理员");
+          }
+        }
+        const updated = await tx.user.update({
+          where: { id },
+          data,
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            role: true,
+            active: true,
+            pocket48Id: true,
+            qqIdentity: { select: { id: true } },
+          },
+        });
+        if (!nextActive) await tx.session.deleteMany({ where: { userId: id } });
+        return updated;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === "P2002") {
+          throw new ConflictException("该口袋 48 ID 已关联其他账号，请先核对");
+        }
+        if (error.code === "P2034") {
+          throw new ConflictException("管理员状态同时发生变化，请刷新后重试");
+        }
+      }
+      throw error;
+    }
+    await this.audit.write(
+      actor,
+      "user.update",
+      "User",
+      id,
+      {
+        ...(input.active !== undefined ? { active: input.active } : {}),
+        ...(input.role ? { role: input.role } : {}),
+        ...(input.name || input.pocket48Id ? { profileChanged: true } : {}),
+      },
+      request.ip,
+    );
     return user;
   }
 
   @Get("audit")
-  @Roles("ADMIN")
+  @Roles("ADMIN", "SUPER_ADMIN")
   async logs(@Query("take") take?: string) {
     const count = Math.min(200, Math.max(1, Number(take) || 80));
     return this.prisma.auditLog.findMany({
