@@ -12,12 +12,21 @@ import { RevalidationService } from "./revalidation.service.js";
 import { MediaService } from "./media/media.service.js";
 import { ContentService } from "./content/content.service.js";
 import { MediaPublicController } from "./media.public.controller.js";
+import { PhotoDepthService } from "./media/photo-depth.service.js";
 import { GalleryService } from "./gallery/gallery.service.js";
-import { GalleryImageHost, FreeimageHost } from "./gallery/gallery-image-host.js";
+import {
+  GalleryImageHost,
+  FreeimageHost,
+} from "./gallery/gallery-image-host.js";
 import { GalleryAdminController } from "./gallery/gallery-admin.controller.js";
 
 @Module({
-  imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: [".env", "../../.env"] })],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: [".env", "../../.env"],
+    }),
+  ],
   controllers: [
     HealthController,
     PublicController,
@@ -34,6 +43,7 @@ import { GalleryAdminController } from "./gallery/gallery-admin.controller.js";
     AuditService,
     RevalidationService,
     MediaService,
+    PhotoDepthService,
     ContentService,
     GalleryService,
     { provide: GalleryImageHost, useClass: FreeimageHost },

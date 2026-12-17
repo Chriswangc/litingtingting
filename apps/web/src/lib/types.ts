@@ -1,4 +1,8 @@
-import type { ContentData, ContentType, SupportCenterConfig } from "@liting/contracts";
+import type {
+  ContentData,
+  ContentType,
+  SupportCenterConfig,
+} from "@liting/contracts";
 
 export type MediaView = {
   id: string;
@@ -9,7 +13,15 @@ export type MediaView = {
   credit: string;
   caption: string | null;
   altText: string;
-  derivatives: Array<{ format: string; width: number; mime: string; url: string }>;
+  depthStatus?: "PROCESSING" | "READY" | "LIMITED" | "FAILED";
+  depthStrength?: number | null;
+  depthCutoff?: number | null;
+  derivatives: Array<{
+    format: string;
+    width: number;
+    mime: string;
+    url: string;
+  }>;
 };
 
 export type ContentItem = {
@@ -38,7 +50,12 @@ export type TimelineImage = {
   height: number;
   altText: string;
   credit: string;
-  derivatives: Array<{ format: string; width: number; mime: string; url: string }>;
+  derivatives: Array<{
+    format: string;
+    width: number;
+    mime: string;
+    url: string;
+  }>;
 };
 
 export type TimelineEvent = {
@@ -57,7 +74,12 @@ export type TimelineEvent = {
 
 export type TimelineChronology = {
   items: TimelineEvent[];
-  years: Array<{ year: number; anchor: string; firstEventAnchor: string; count: number }>;
+  years: Array<{
+    year: number;
+    anchor: string;
+    firstEventAnchor: string;
+    count: number;
+  }>;
   range: { from: string; to: string } | null;
 };
 
@@ -80,6 +102,10 @@ export type GalleryPublicData = {
     altText: string;
     credit: string | null;
     source: string | null;
+    depthUrl: string | null;
+    depthStatus: "PROCESSING" | "READY" | "LIMITED" | "FAILED";
+    depthStrength: number | null;
+    depthCutoff: number | null;
     variants: GalleryImageVariant[];
   }>;
 };

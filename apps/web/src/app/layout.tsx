@@ -8,14 +8,18 @@ import zhCN from "antd/locale/zh_CN";
 import { getSite } from "@/lib/api";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteChrome } from "@/components/SiteChrome";
+import { MotionEnter } from "@/components/MotionEnter";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  ),
   title: {
     default: "李婷个人站 ｜ LI TING",
     template: "%s · 李婷个人站",
   },
-  description: "围绕 SNH48 Team SII 成员李婷（听听）的成长、公演、舞台与应援档案。独立粉丝站，非官方。",
+  description:
+    "围绕 SNH48 Team SII 成员李婷（听听）的成长、公演、舞台与应援档案。独立粉丝站，非官方。",
   openGraph: {
     type: "website",
     locale: "zh_CN",
@@ -35,7 +39,9 @@ export const viewport: Viewport = {
   themeColor: "#f8f6f0",
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   const site = await getSite();
   return (
     <html
@@ -44,18 +50,24 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       data-radius="soft"
       data-buttons="arrow"
       data-motion=""
+      className="m-enter"
       suppressHydrationWarning
     >
       <head>
         <link rel="stylesheet" href="/assets/motion/motion.css" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)",
-          }}
-        />
       </head>
       <body>
+        <MotionEnter />
+        <noscript>
+          <style>{`
+            html.m-enter:not(.m-enter-done) .hero[data-enter],
+            html.m-enter:not(.m-enter-done) .hero[data-enter] * {
+              opacity: 1 !important;
+              transform: none !important;
+              clip-path: none !important;
+            }
+          `}</style>
+        </noscript>
         <AntdRegistry>
           <ConfigProvider
             locale={zhCN}
@@ -69,7 +81,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 colorText: "#14202a",
                 colorTextSecondary: "#52616c",
                 borderRadius: 4,
-                fontFamily: '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
+                fontFamily:
+                  '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif',
               },
               components: {
                 Button: { primaryShadow: "none", controlHeight: 42 },

@@ -29,6 +29,7 @@ import {
   renderGalleryVariant,
   requiredGalleryWidths,
 } from "./gallery-image.js";
+import { createPhotoDepth } from "../media/photo-depth.js";
 
 type CategoryInput = z.infer<typeof galleryCategoryCreateSchema>;
 type CategoryUpdate = z.infer<typeof galleryCategoryUpdateSchema>;
@@ -114,6 +115,10 @@ export class GalleryService {
           mime: variant.mime,
           url: variant.url,
         })),
+        depthUrl: photo.depthUrl,
+        depthStatus: photo.depthStatus,
+        depthStrength: photo.depthStrength,
+        depthCutoff: photo.depthCutoff,
       })),
     };
   }
@@ -362,6 +367,18 @@ export class GalleryService {
     return this.adminPhoto(id);
   }
 
+  async backfillDepth(id: string) {
+    const photo = await this.photoOrThrow(id);
+    if (photo.depthUrl) return;
+    if (!photo.masterKey) {
+      throw new ConflictException("本地母版已移除，无法生成照片深度");
+    }
+    await this.createDepth(
+      photo.id,
+      await readFile(this.masterPath(photo.masterKey)),
+    );
+  }
+
   async updatePhoto(
     id: string,
     input: PhotoUpdate,
@@ -573,6 +590,7 @@ export class GalleryService {
           data: { completed },
         });
       }
+      if (!photo.depthUrl) await this.createDepth(photoId, master);
       const latest = await this.photoOrThrow(photoId);
       await this.prisma.$transaction([
         this.prisma.galleryUploadJob.update({
@@ -597,6 +615,38 @@ export class GalleryService {
           status: "FAILED",
           error: message.slice(0, 500),
           completedAt: new Date(),
+        },
+      });
+    }
+  }
+
+  private async createDepth(photoId: string, master: Buffer) {
+    try {
+      const depth = await createPhotoDepth(master);
+      const uploaded = await this.host.upload({
+        buffer: depth.buffer,
+        filename: `${photoId}.depth.png`,
+        mime: "image/png",
+      });
+      await this.prisma.galleryPhoto.update({
+        where: { id: photoId },
+        data: {
+          depthStatus: depth.status,
+          depthUrl: uploaded.url,
+          depthStrength: depth.strength,
+          depthCutoff: depth.cutoff,
+          depthError: null,
+        },
+      });
+    } catch (error) {
+      await this.prisma.galleryPhoto.update({
+        where: { id: photoId },
+        data: {
+          depthStatus: "FAILED",
+          depthError:
+            error instanceof Error
+              ? error.message.slice(0, 500)
+              : "深度生成失败",
         },
       });
     }
@@ -627,6 +677,11 @@ export class GalleryService {
       credit: photo.credit,
       source: photo.source,
       tags: photo.tags,
+      depthStatus: photo.depthStatus,
+      depthUrl: photo.depthUrl,
+      depthStrength: photo.depthStrength,
+      depthCutoff: photo.depthCutoff,
+      depthError: photo.depthError,
       hasMaster: Boolean(photo.masterKey),
       variants: photo.variants,
       latestJob: photo.uploadJobs[0] || null,

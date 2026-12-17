@@ -1,0 +1,14 @@
+CREATE TYPE "PhotoDepthStatus" AS ENUM ('PROCESSING', 'READY', 'LIMITED', 'FAILED');
+
+ALTER TABLE "MediaAsset"
+ADD COLUMN "depthStatus" "PhotoDepthStatus" NOT NULL DEFAULT 'PROCESSING',
+ADD COLUMN "depthStrength" DOUBLE PRECISION,
+ADD COLUMN "depthCutoff" DOUBLE PRECISION,
+ADD COLUMN "depthError" TEXT;
+
+ALTER TABLE "GalleryPhoto"
+ADD COLUMN "depthStatus" "PhotoDepthStatus" NOT NULL DEFAULT 'PROCESSING',
+ADD COLUMN "depthUrl" TEXT,
+ADD COLUMN "depthStrength" DOUBLE PRECISION,
+ADD COLUMN "depthCutoff" DOUBLE PRECISION,
+ADD COLUMN "depthError" TEXT;

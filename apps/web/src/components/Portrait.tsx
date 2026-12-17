@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { LayeredPhoto } from "./LayeredPhoto";
 
 // Editorial artwork only. These keys never stand in for gallery IDs or event records.
 const portraits = {
@@ -30,22 +31,47 @@ export function Portrait({
   className,
   eager = false,
   decorative = false,
+  layered = false,
   sizes = "(max-width: 960px) 88vw, (max-width: 1440px) 44vw, 640px",
 }: {
   name: PortraitName;
   className?: string;
   eager?: boolean;
   decorative?: boolean;
+  layered?: boolean;
   sizes?: string;
 }) {
   const [alt, focus, width, height] = portraits[name];
   const url = (size: number) => `/portraits/${name}-${size}.webp`;
+  if (layered) {
+    return (
+      <LayeredPhoto
+        className={className}
+        src={url(800)}
+        srcSet={[480, 800, width]
+          .map((size) => `${url(size)} ${size}w`)
+          .join(", ")}
+        sizes={sizes}
+        width={width}
+        height={height}
+        alt={decorative ? "" : alt}
+        objectPosition={focus}
+        depthUrl={`/portraits/${name}-800.depth.png`}
+        depthStatus="READY"
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
+        decoding="async"
+      />
+    );
+  }
   return (
     <img
       className={className}
       data-source="client"
       src={url(800)}
-      srcSet={[480, 800, width].map((size) => `${url(size)} ${size}w`).join(", ")}
+      srcSet={[480, 800, width]
+        .map((size) => `${url(size)} ${size}w`)
+        .join(", ")}
       sizes={sizes}
       width={width}
       height={height}

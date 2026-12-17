@@ -48,15 +48,22 @@ enum GalleryUploadStatus {
   FAILED
 }
 
+enum PhotoDepthStatus {
+  PROCESSING
+  READY
+  LIMITED
+  FAILED
+}
+
 model User {
-  id             String          @id @default(uuid()) @db.Uuid
-  email          String          @unique
+  id             String             @id @default(uuid()) @db.Uuid
+  email          String             @unique
   name           String
   role           Role
   passwordHash   String
-  active         Boolean         @default(true)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  active         Boolean            @default(true)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
   sessions       Session[]
   revisions      ContentRevision[]
   media          MediaAsset[]
@@ -67,13 +74,13 @@ model User {
 }
 
 model Session {
-  id        String    @id @default(uuid()) @db.Uuid
-  tokenHash String    @unique
-  userId    String    @db.Uuid
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
-  createdAt DateTime  @default(now())
-  lastSeen  DateTime  @default(now())
+  createdAt DateTime @default(now())
+  lastSeen  DateTime @default(now())
 
   @@index([userId])
   @@index([expiresAt])
@@ -97,6 +104,10 @@ model MediaAsset {
   caption        String?
   altText        String
   tags           String[]          @default([])
+  depthStatus    PhotoDepthStatus  @default(PROCESSING)
+  depthStrength  Float?
+  depthCutoff    Float?
+  depthError     String?
   createdById    String            @db.Uuid
   createdBy      User              @relation(fields: [createdById], references: [id])
   derivatives    MediaDerivative[]
@@ -109,14 +120,14 @@ model MediaAsset {
 }
 
 model MediaDerivative {
-  id        String     @id @default(uuid()) @db.Uuid
-  assetId   String     @db.Uuid
-  asset     MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  format    String
-  width     Int
-  key       String
-  mime      String
-  size      Int
+  id      String     @id @default(uuid()) @db.Uuid
+  assetId String     @db.Uuid
+  asset   MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  format  String
+  width   Int
+  key     String
+  mime    String
+  size    Int
 
   @@unique([assetId, format, width])
 }
@@ -134,29 +145,34 @@ model GalleryCategory {
 }
 
 model GalleryPhoto {
-  id             String               @id @default(uuid()) @db.Uuid
-  categoryId     String?              @db.Uuid
-  category       GalleryCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  position       Int
-  status         GalleryPhotoStatus   @default(PROCESSING)
-  filename       String
-  masterKey      String?              @unique
-  masterMime     String
-  width          Int
-  height         Int
-  sha256         String
-  altText        String
-  credit         String?
-  source         String?
-  tags           String[]             @default([])
-  createdById    String               @db.Uuid
-  createdBy      User                 @relation(fields: [createdById], references: [id])
-  variants       GalleryImageVariant[]
-  uploadJobs     GalleryUploadJob[]
-  createdAt      DateTime             @default(now())
-  updatedAt      DateTime             @updatedAt
-  hiddenAt       DateTime?
-  removedAt      DateTime?
+  id            String                @id @default(uuid()) @db.Uuid
+  categoryId    String?               @db.Uuid
+  category      GalleryCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  position      Int
+  status        GalleryPhotoStatus    @default(PROCESSING)
+  filename      String
+  masterKey     String?               @unique
+  masterMime    String
+  width         Int
+  height        Int
+  sha256        String
+  altText       String
+  credit        String?
+  source        String?
+  tags          String[]              @default([])
+  depthStatus   PhotoDepthStatus      @default(PROCESSING)
+  depthUrl      String?
+  depthStrength Float?
+  depthCutoff   Float?
+  depthError    String?
+  createdById   String                @db.Uuid
+  createdBy     User                  @relation(fields: [createdById], references: [id])
+  variants      GalleryImageVariant[]
+  uploadJobs    GalleryUploadJob[]
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  hiddenAt      DateTime?
+  removedAt     DateTime?
 
   @@index([status, categoryId, position])
   @@index([categoryId, position])
@@ -181,16 +197,16 @@ model GalleryImageVariant {
 }
 
 model GalleryUploadJob {
-  id          String             @id @default(uuid()) @db.Uuid
-  photoId     String             @db.Uuid
-  photo       GalleryPhoto       @relation(fields: [photoId], references: [id], onDelete: Cascade)
-  createdById String             @db.Uuid
-  createdBy   User               @relation(fields: [createdById], references: [id])
+  id          String              @id @default(uuid()) @db.Uuid
+  photoId     String              @db.Uuid
+  photo       GalleryPhoto        @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  createdById String              @db.Uuid
+  createdBy   User                @relation(fields: [createdById], references: [id])
   status      GalleryUploadStatus @default(PROCESSING)
   total       Int
-  completed   Int                @default(0)
+  completed   Int                 @default(0)
   error       String?
-  startedAt   DateTime           @default(now())
+  startedAt   DateTime            @default(now())
   completedAt DateTime?
 
   @@index([photoId, startedAt])

@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import type { GalleryPublicData } from "@/lib/types";
 import styles from "./GalleryWall.module.css";
+import { LayeredPhoto } from "./LayeredPhoto";
 
 const PAGE_SIZE = 24;
 const GAP = 8;
@@ -30,6 +38,14 @@ function fallbackUrl(item: GalleryItem, attempt = 0) {
     item.variants[0]?.url ||
     "";
   return retryUrl(url, attempt);
+}
+
+function depthSource(item: GalleryItem, attempt = 0) {
+  const variant =
+    [...item.variants]
+      .filter((candidate) => candidate.width <= 1600)
+      .sort((left, right) => right.width - left.width)[0] ?? item.variants[0];
+  return retryUrl(variant?.url ?? "", attempt);
 }
 
 function packRows(items: GalleryItem[], width: number): GalleryRow[] {
@@ -72,6 +88,7 @@ export function GalleryWall({
   const [category, setCategory] = useState(initialCategory);
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [width, setWidth] = useState(1200);
+  const [viewSize, setViewSize] = useState({ width: 0, height: 0 });
   const [activeId, setActiveId] = useState<string | null>(null);
   const [imageStates, setImageStates] = useState<Record<string, ImageState>>(
     {},
@@ -91,6 +108,17 @@ export function GalleryWall({
   const rows = useMemo(() => packRows(shown, width), [shown, width]);
   const activeIndex = filtered.findIndex((item) => item.id === activeId);
   const active = activeIndex >= 0 ? filtered[activeIndex] : null;
+  const photoRatio = active ? Math.max(0.35, active.width / active.height) : 1;
+  const portraitCard = Boolean(active && photoRatio < 0.89);
+  const maxPortraitCardHeight = Math.max(300, viewSize.height - 184);
+  const portraitCardWidth = Math.max(
+    176,
+    Math.min(
+      350,
+      viewSize.width - 40,
+      (maxPortraitCardHeight - 54) * photoRatio,
+    ),
+  );
 
   useLayoutEffect(() => {
     const node = wallRef.current;
@@ -100,6 +128,17 @@ export function GalleryWall({
     const observer = new ResizeObserver(resize);
     observer.observe(node);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const sync = () => setViewSize({ width: innerWidth, height: innerHeight });
+    sync();
+    addEventListener("resize", sync);
+    visualViewport?.addEventListener("resize", sync);
+    return () => {
+      removeEventListener("resize", sync);
+      visualViewport?.removeEventListener("resize", sync);
+    };
   }, []);
 
   useEffect(() => {
@@ -315,41 +354,86 @@ export function GalleryWall({
               <span aria-hidden="true">←</span>
             </button>
             <div
-              className={styles.viewerStage}
-              onTouchStart={(event) => {
-                const touch = event.touches[0];
-                if (touch)
-                  event.currentTarget.dataset.startX = String(touch.clientX);
-              }}
-              onTouchEnd={(event) => {
-                const start = Number(event.currentTarget.dataset.startX);
-                const end = event.changedTouches[0]?.clientX;
-                if (!end || !Number.isFinite(start)) return;
-                if (Math.abs(end - start) > 55) step(end < start ? 1 : -1);
-              }}
+              className={`${styles.viewerCard} ${
+                portraitCard
+                  ? styles.viewerCardPortrait
+                  : styles.viewerCardLandscape
+              }`}
+              style={
+                {
+                  "--card-width": portraitCard
+                    ? `${portraitCardWidth}px`
+                    : undefined,
+                } as CSSProperties
+              }
             >
-              {imageStates[active.id]?.failed ? (
-                <div className={styles.viewerError}>
-                  <span>这张照片暂时无法显示。</span>
-                  <button type="button" onClick={() => retry(active.id)}>
-                    重新加载
-                  </button>
-                </div>
-              ) : (
-                <img
-                  key={`${active.id}-${imageStates[active.id]?.attempt || 0}`}
-                  src={fallbackUrl(
-                    active,
-                    imageStates[active.id]?.attempt || 0,
+              <div
+                className={styles.viewerStage}
+                onTouchStart={(event) => {
+                  const touch = event.touches[0];
+                  if (touch)
+                    event.currentTarget.dataset.startX = String(touch.clientX);
+                }}
+                onTouchEnd={(event) => {
+                  const start = Number(event.currentTarget.dataset.startX);
+                  const end = event.changedTouches[0]?.clientX;
+                  if (!end || !Number.isFinite(start)) return;
+                  if (Math.abs(end - start) > 55) step(end < start ? 1 : -1);
+                }}
+              >
+                {imageStates[active.id]?.failed ? (
+                  <div className={styles.viewerError}>
+                    <span>这张照片暂时无法显示。</span>
+                    <button type="button" onClick={() => retry(active.id)}>
+                      重新加载
+                    </button>
+                  </div>
+                ) : (
+                  <LayeredPhoto
+                    key={`${active.id}-${imageStates[active.id]?.attempt || 0}`}
+                    src={depthSource(
+                      active,
+                      imageStates[active.id]?.attempt || 0,
+                    )}
+                    srcSet={srcSet(
+                      active,
+                      imageStates[active.id]?.attempt || 0,
+                    )}
+                    sizes="calc(100vw - 136px)"
+                    width={active.width}
+                    height={active.height}
+                    alt={active.altText}
+                    depthUrl={active.depthUrl}
+                    depthStrength={active.depthStrength}
+                    depthCutoff={active.depthCutoff}
+                    depthStatus={active.depthStatus}
+                    depthMode="gallery"
+                    fit="contain"
+                    fallback={
+                      <div className={styles.viewerError}>
+                        <span>这张照片暂时无法显示。</span>
+                        <button type="button" onClick={() => retry(active.id)}>
+                          重新加载
+                        </button>
+                      </div>
+                    }
+                  />
+                )}
+              </div>
+              <div className={styles.info}>
+                <span>
+                  {String(activeIndex + 1).padStart(2, "0")} /{" "}
+                  {String(filtered.length).padStart(2, "0")}
+                </span>
+                <div className={styles.meta}>
+                  {active.credit && <span>摄影 · {active.credit}</span>}
+                  {active.source && (
+                    <a href={active.source} target="_blank" rel="noreferrer">
+                      查看来源
+                    </a>
                   )}
-                  srcSet={srcSet(active, imageStates[active.id]?.attempt || 0)}
-                  sizes="calc(100vw - 136px)"
-                  width={active.width}
-                  height={active.height}
-                  alt={active.altText}
-                  onError={() => fail(active.id)}
-                />
-              )}
+                </div>
+              </div>
             </div>
             <button
               type="button"
@@ -360,20 +444,6 @@ export function GalleryWall({
             >
               <span aria-hidden="true">→</span>
             </button>
-            <div className={styles.info}>
-              <span>
-                {String(activeIndex + 1).padStart(2, "0")} /{" "}
-                {String(filtered.length).padStart(2, "0")}
-              </span>
-              <div className={styles.meta}>
-                {active.credit && <span>摄影 · {active.credit}</span>}
-                {active.source && (
-                  <a href={active.source} target="_blank" rel="noreferrer">
-                    查看来源
-                  </a>
-                )}
-              </div>
-            </div>
           </>
         )}
       </dialog>

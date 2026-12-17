@@ -52,6 +52,7 @@ export default async function StageDetailPage({
   } catch {
     notFound();
   }
+  if (!item) notFound();
   const data = asRecord(item.data);
   const sourceUrl = text(data.sourceUrl);
   return (

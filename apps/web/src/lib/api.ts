@@ -49,12 +49,16 @@ export const getHome = () => get<HomeData>("/public/home", demoHome);
 export const getSupportCenter = () =>
   get<SupportCenterData>("/public/support-center", demoSupportCenter);
 export async function getGalleryCollection(): Promise<GalleryPublicData> {
-  const response = await fetch(`${API}/api/v1/public/photo-gallery`, {
-    cache: "no-store",
-    signal: AbortSignal.timeout(3500),
-  });
-  if (!response.ok) throw new Error(`Gallery API ${response.status}`);
-  return (await response.json()) as GalleryPublicData;
+  try {
+    const response = await fetch(`${API}/api/v1/public/photo-gallery`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!response.ok) throw new Error(`Gallery API ${response.status}`);
+    return (await response.json()) as GalleryPublicData;
+  } catch {
+    return { total: 0, categories: [], items: [] };
+  }
 }
 export const getList = (type: string, query = "") =>
   get<PublicList>(`/public/${type}${query ? `?${query}` : ""}`, {

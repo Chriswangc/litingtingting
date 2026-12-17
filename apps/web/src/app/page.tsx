@@ -217,8 +217,13 @@ export default async function HomePage() {
             <MediaImage
               item={home.profile}
               mediaId={text(profile.portraitMediaId)}
+              layered
               fallback={
-                <Portrait name="knit" sizes="(max-width: 680px) 64vw, 440px" />
+                <Portrait
+                  name="knit"
+                  layered
+                  sizes="(max-width: 680px) 64vw, 440px"
+                />
               }
             />
           </div>
@@ -289,7 +294,8 @@ export default async function HomePage() {
             <MediaImage
               item={stage}
               mediaId={text(performance.coverMediaId)}
-              fallback={<Portrait name="amber" />}
+              layered
+              fallback={<Portrait name="amber" layered />}
             />
           </div>
         </figure>
