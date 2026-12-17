@@ -18,11 +18,34 @@
 7. 使用该快照构建并启动 Web：`docker compose --env-file .env.docker up -d --build web caddy`。
 8. 用 `docker compose --env-file .env.docker run --rm -e ... api node apps/api/dist/create-admin.js` 创建第一位管理员。
 9. 需要初始档案时运行 `docker compose --env-file .env.docker run --rm api ./apps/api/node_modules/.bin/tsx apps/api/prisma/seed.ts`；种子不会覆盖同 slug 的已有内容。
+
 10. 登录 `/admin`，上传第一张已授权素材，再发布内容。
 
 公开页面使用 10 分钟后备刷新的 ISR。首次构建必须提供内容快照，否则构建会直接失败，避免把空页冻结进镜像。Web 缓存目录挂载在 `web_cache` 卷中；重建 Web 镜像后普通访问仍直接读取 ISR 产物。内容快照只是构建产物，数据库仍是唯一内容源。
 
 如果部署在需要 ICP 备案的中国大陆主机，域名和公网入口应先完成相应备案。站点没有依赖任何海外运行时分析服务；B 站播放器只在访客点击视频后连接。
+
+## 影像收藏与图床
+
+新的影像收藏只把公开图片交给 Freeimage。图床密钥只放在 API 容器读取的 `.env.docker` 中；网页容器只接收自己的站点地址与缓存刷新密钥。曾在聊天、日志或其他公开位置出现过的密钥必须作废，重新生成后再写入部署环境。
+
+首次部署时先保持 `GALLERY_COLLECTION_ENABLED=false`，让公开页继续使用旧图库。完成数据库迁移后，先预检、再迁移，最后切换：
+
+```bash
+docker compose --env-file .env.docker run --rm api \
+  ./apps/api/node_modules/.bin/tsx apps/api/scripts/migrate-gallery.ts --dry-run
+
+docker compose --env-file .env.docker run --rm api \
+  ./apps/api/node_modules/.bin/tsx apps/api/scripts/migrate-gallery.ts
+```
+
+脚本只导入当前已发布且已确认授权的媒体，沿用旧分类名称；重复运行时按清理后母版摘要跳过已导入照片，并重试上次未完成的部分。失败照片不会进入公开接口。确认脚本成功且后台显示全部照片“公开中”后，把 `GALLERY_COLLECTION_ENABLED` 改为 `true` 并重启 Web：
+
+```bash
+docker compose --env-file .env.docker up -d --force-recreate web
+```
+
+本地母版位于 `MEDIA_ROOT/gallery-private`，不会通过 Caddy 公开。公开图墙只使用图床地址。后台上传或编辑后无需等待内容缓存刷新；图床故障时新照片保持“尚未完成”，修复后可只补传缺失尺寸。永久移除站内记录不会删除图床副本，后台会明确提示这一点。
 
 ## 健康检查
 

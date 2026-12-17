@@ -35,6 +35,19 @@ enum MediaStatus {
   ARCHIVED
 }
 
+enum GalleryPhotoStatus {
+  PROCESSING
+  READY
+  HIDDEN
+  REMOVED
+}
+
+enum GalleryUploadStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
 model User {
   id             String          @id @default(uuid()) @db.Uuid
   email          String          @unique
@@ -47,6 +60,8 @@ model User {
   sessions       Session[]
   revisions      ContentRevision[]
   media          MediaAsset[]
+  galleryPhotos  GalleryPhoto[]
+  galleryUploads GalleryUploadJob[]
   auditLogs      AuditLog[]
   settingChanges SiteSetting[]
 }
@@ -104,6 +119,82 @@ model MediaDerivative {
   size      Int
 
   @@unique([assetId, format, width])
+}
+
+model GalleryCategory {
+  id        String         @id @default(uuid()) @db.Uuid
+  name      String
+  active    Boolean        @default(true)
+  position  Int
+  photos    GalleryPhoto[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([active, position])
+}
+
+model GalleryPhoto {
+  id             String               @id @default(uuid()) @db.Uuid
+  categoryId     String?              @db.Uuid
+  category       GalleryCategory?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  position       Int
+  status         GalleryPhotoStatus   @default(PROCESSING)
+  filename       String
+  masterKey      String?              @unique
+  masterMime     String
+  width          Int
+  height         Int
+  sha256         String
+  altText        String
+  credit         String?
+  source         String?
+  tags           String[]             @default([])
+  createdById    String               @db.Uuid
+  createdBy      User                 @relation(fields: [createdById], references: [id])
+  variants       GalleryImageVariant[]
+  uploadJobs     GalleryUploadJob[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  hiddenAt       DateTime?
+  removedAt      DateTime?
+
+  @@index([status, categoryId, position])
+  @@index([categoryId, position])
+  @@index([sha256])
+}
+
+model GalleryImageVariant {
+  id         String       @id @default(uuid()) @db.Uuid
+  photoId    String       @db.Uuid
+  photo      GalleryPhoto @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  width      Int
+  height     Int
+  format     String
+  mime       String
+  bytes      Int
+  provider   String
+  providerId String?
+  url        String
+  createdAt  DateTime     @default(now())
+
+  @@unique([photoId, width, format])
+}
+
+model GalleryUploadJob {
+  id          String             @id @default(uuid()) @db.Uuid
+  photoId     String             @db.Uuid
+  photo       GalleryPhoto       @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  createdById String             @db.Uuid
+  createdBy   User               @relation(fields: [createdById], references: [id])
+  status      GalleryUploadStatus @default(PROCESSING)
+  total       Int
+  completed   Int                @default(0)
+  error       String?
+  startedAt   DateTime           @default(now())
+  completedAt DateTime?
+
+  @@index([photoId, startedAt])
+  @@index([status])
 }
 
 model ContentEntry {

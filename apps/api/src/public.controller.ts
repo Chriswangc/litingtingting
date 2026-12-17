@@ -3,6 +3,7 @@ import type { FastifyRequest } from "fastify";
 import { PrismaService } from "./prisma.service.js";
 import { ContentService } from "./content/content.service.js";
 import { defaultSupportCenterConfig, supportCenterSchema, type ContentType } from "@liting/contracts";
+import { GalleryService } from "./gallery/gallery.service.js";
 
 const DEFAULT_SITE = {
   name: "李婷个人站 ｜ LI TING",
@@ -27,6 +28,7 @@ export class PublicController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
+    private readonly gallery: GalleryService,
   ) {}
 
   @Get("site")
@@ -90,6 +92,11 @@ export class PublicController {
         accounts: group.accounts.filter((account) => account.enabled),
       })),
     };
+  }
+
+  @Get("photo-gallery")
+  galleryCollection() {
+    return this.gallery.publicGallery();
   }
 
   @Get(":type/:slug")

@@ -486,6 +486,52 @@ export const mediaMetadataSchema = z.object({
   tags: tagList,
 });
 
+const galleryTags = z.array(z.string().trim().min(1).max(30)).max(12).default([]);
+const gallerySource = z
+  .string()
+  .trim()
+  .url()
+  .max(500)
+  .refine((value) => ["http:", "https:"].includes(new URL(value).protocol));
+
+export const galleryCategoryCreateSchema = z.object({
+  name: z.string().trim().min(1, "请填写分类名称").max(24),
+});
+
+export const galleryCategoryUpdateSchema = z.object({
+  name: z.string().trim().min(1, "请填写分类名称").max(24),
+  active: z.boolean(),
+});
+
+export const galleryReorderSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(1000),
+});
+
+export const galleryPhotoReorderSchema = z.object({
+  categoryId: z.string().uuid(),
+  ids: z.array(z.string().uuid()).min(1).max(5000),
+});
+
+export const galleryPhotoUploadSchema = z.object({
+  categoryId: z.string().uuid(),
+  altText: z.string().trim().min(2, "请填写替代文本").max(240),
+  credit: z.string().trim().max(160).optional(),
+  source: gallerySource.optional(),
+  tags: galleryTags,
+});
+
+export const galleryPhotoUpdateSchema = z.object({
+  categoryId: z.string().uuid(),
+  altText: z.string().trim().min(2, "请填写替代文本").max(240),
+  credit: z.string().trim().max(160).optional(),
+  source: gallerySource.optional(),
+  tags: galleryTags,
+});
+
+export const galleryPhotoVisibilitySchema = z.object({
+  visible: z.boolean(),
+});
+
 export const createUserSchema = z.object({
   email: z.string().trim().email().max(200),
   name: z.string().trim().min(1).max(80),

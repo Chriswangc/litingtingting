@@ -4,6 +4,7 @@ import {
   bilibiliSourcesSchema,
   bilibiliPlaybackUrl,
   defaultSupportCenterConfig,
+  galleryPhotoUpdateSchema,
   normalizeBilibiliPlayerUrl,
   parseContentData,
   supportCenterSchema,
@@ -31,6 +32,26 @@ test("support content rejects fundraising fields", () => {
     }),
   );
   assert.equal(supportSchema.safeParse({}).success, false);
+});
+
+test("gallery photo metadata accepts optional web sources and rejects scripts", () => {
+  const base = {
+    categoryId: "833bb2c8-60e4-45ec-87f9-259bc09f87e5",
+    altText: "舞台上转身的瞬间",
+    tags: ["舞台"],
+  };
+  assert.equal(
+    galleryPhotoUpdateSchema.safeParse({ ...base, source: "https://example.com/photo" }).success,
+    true,
+  );
+  assert.equal(
+    galleryPhotoUpdateSchema.safeParse({ ...base, source: "javascript:alert(1)" }).success,
+    false,
+  );
+  assert.equal(
+    galleryPhotoUpdateSchema.safeParse({ ...base, altText: "" }).success,
+    false,
+  );
 });
 
 test("support announcements also accept activities", () => {

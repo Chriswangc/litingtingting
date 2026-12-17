@@ -9,6 +9,7 @@ import {
   LogoutOutlined,
   MenuOutlined,
   PictureOutlined,
+  PictureFilled,
   SettingOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
@@ -25,6 +26,7 @@ const menu = [
   { key: "/admin/content", icon: <FileTextOutlined />, label: "内容与发布" },
   { key: "/admin/timeline", icon: <HistoryOutlined />, label: "成长时间轴" },
   { key: "/admin/media", icon: <PictureOutlined />, label: "授权媒体库" },
+  { key: "/admin/gallery", icon: <PictureFilled />, label: "影像收藏" },
   { key: "/admin/settings", icon: <SettingOutlined />, label: "站点配置" },
   { key: "/admin/users", icon: <TeamOutlined />, label: "账号与权限" },
   { key: "/admin/audit", icon: <AuditOutlined />, label: "操作记录" },
@@ -117,7 +119,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         />
         <div className="admin-side-note">
           <b>发布规则</b>
-          <p>草稿与公开版本完全隔离。只有管理员可以发布、下线和调整站点配置。</p>
+          <p>通用内容使用草稿与公开版本；影像收藏在上传完成后直接公开，可随时隐藏。</p>
         </div>
       </Sider>
       <Layout className="admin-main">

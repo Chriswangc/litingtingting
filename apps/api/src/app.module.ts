@@ -12,10 +12,20 @@ import { RevalidationService } from "./revalidation.service.js";
 import { MediaService } from "./media/media.service.js";
 import { ContentService } from "./content/content.service.js";
 import { MediaPublicController } from "./media.public.controller.js";
+import { GalleryService } from "./gallery/gallery.service.js";
+import { GalleryImageHost, FreeimageHost } from "./gallery/gallery-image-host.js";
+import { GalleryAdminController } from "./gallery/gallery-admin.controller.js";
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true, envFilePath: [".env", "../../.env"] })],
-  controllers: [HealthController, PublicController, MediaPublicController, AuthController, AdminController],
+  controllers: [
+    HealthController,
+    PublicController,
+    MediaPublicController,
+    AuthController,
+    AdminController,
+    GalleryAdminController,
+  ],
   providers: [
     PrismaService,
     AuthService,
@@ -25,6 +35,8 @@ import { MediaPublicController } from "./media.public.controller.js";
     RevalidationService,
     MediaService,
     ContentService,
+    GalleryService,
+    { provide: GalleryImageHost, useClass: FreeimageHost },
   ],
 })
 export class AppModule {}

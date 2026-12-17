@@ -61,6 +61,29 @@ export type TimelineChronology = {
   range: { from: string; to: string } | null;
 };
 
+export type GalleryImageVariant = {
+  width: number;
+  height: number;
+  mime: string;
+  url: string;
+};
+
+export type GalleryPublicData = {
+  total: number;
+  categories: Array<{ id: string; name: string; count: number }>;
+  items: Array<{
+    id: string;
+    categoryId: string;
+    categoryName: string;
+    width: number;
+    height: number;
+    altText: string;
+    credit: string | null;
+    source: string | null;
+    variants: GalleryImageVariant[];
+  }>;
+};
+
 export type SiteData = {
   name: string;
   englishName: string;

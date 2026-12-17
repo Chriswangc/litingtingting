@@ -15,6 +15,7 @@
     "db:generate": "pnpm --filter @liting/api db:generate",
     "db:migrate": "pnpm --filter @liting/api db:migrate",
     "db:seed": "pnpm --filter @liting/api db:seed",
+    "gallery:migrate": "pnpm --filter @liting/api gallery:migrate",
     "admin:create": "pnpm --filter @liting/api admin:create"
   },
   "devDependencies": {

@@ -61,10 +61,11 @@ services:
       args:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost}
     restart: unless-stopped
-    env_file: .env.docker
     environment:
       API_INTERNAL_URL: http://api:3001
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?Set REVALIDATE_SECRET in .env.docker}
+      GALLERY_COLLECTION_ENABLED: ${GALLERY_COLLECTION_ENABLED:-false}
       PORT: 3000
       HOSTNAME: 0.0.0.0
     depends_on:
