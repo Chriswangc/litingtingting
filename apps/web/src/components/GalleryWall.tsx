@@ -10,6 +10,10 @@ import {
 } from "react";
 import type { GalleryPublicData } from "@/lib/types";
 import { galleryMediaProxyPath } from "@/lib/gallery-media-proxy";
+import {
+  forgetCachedImage,
+  rememberCachedImage,
+} from "@/lib/client-image-cache";
 import styles from "./GalleryWall.module.css";
 import { LayeredPhoto } from "./LayeredPhoto";
 
@@ -18,7 +22,20 @@ const GAP = 8;
 
 type GalleryItem = GalleryPublicData["items"][number];
 type GalleryRow = { items: GalleryItem[]; height: number };
-type ImageState = { attempt: number; failed: boolean };
+type ImageState = {
+  attempt: number;
+  failed: boolean;
+  retrying: boolean;
+  loaded: boolean;
+};
+
+const idleImageState: ImageState = {
+  attempt: 0,
+  failed: false,
+  retrying: false,
+  loaded: false,
+};
+const autoRetryDelays = [600, 1500];
 
 function retryUrl(url: string, attempt: number) {
   if (!attempt) return url;
@@ -39,6 +56,14 @@ function fallbackUrl(item: GalleryItem, attempt = 0) {
     item.variants[0]?.url ||
     "";
   return retryUrl(url, attempt);
+}
+
+function thumbnailUrl(item: GalleryItem, attempt = 0) {
+  const variant =
+    [...item.variants]
+      .filter((candidate) => candidate.width <= 480)
+      .sort((left, right) => right.width - left.width)[0] ?? item.variants[0];
+  return retryUrl(variant?.url ?? "", attempt);
 }
 
 function depthSource(item: GalleryItem, attempt = 0) {
@@ -98,6 +123,7 @@ export function GalleryWall({
   const wallRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const retryTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const filtered = useMemo(
     () =>
@@ -110,6 +136,9 @@ export function GalleryWall({
   const rows = useMemo(() => packRows(shown, width), [shown, width]);
   const activeIndex = filtered.findIndex((item) => item.id === activeId);
   const active = activeIndex >= 0 ? filtered[activeIndex] : null;
+  const activeImageState = active
+    ? imageStates[active.id] || idleImageState
+    : idleImageState;
   const photoRatio = active ? Math.max(0.35, active.width / active.height) : 1;
   const portraitCard = Boolean(active && photoRatio < 0.89);
   const maxPortraitCardHeight = Math.max(300, viewSize.height - 184);
@@ -153,6 +182,14 @@ export function GalleryWall({
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, [data.categories]);
+
+  useEffect(
+    () => () => {
+      for (const timer of retryTimers.current.values()) clearTimeout(timer);
+      retryTimers.current.clear();
+    },
+    [],
+  );
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -208,17 +245,79 @@ export function GalleryWall({
     if (next) setActiveId(next.id);
   };
 
-  const retry = (id: string) =>
-    setImageStates((current) => ({
-      ...current,
-      [id]: { attempt: (current[id]?.attempt || 0) + 1, failed: false },
-    }));
+  const clearRetry = (id: string) => {
+    const timer = retryTimers.current.get(id);
+    if (timer) clearTimeout(timer);
+    retryTimers.current.delete(id);
+  };
 
-  const fail = (id: string) =>
+  const retry = (id: string) => {
+    clearRetry(id);
     setImageStates((current) => ({
       ...current,
-      [id]: { attempt: current[id]?.attempt || 0, failed: true },
+      [id]: {
+        attempt: (current[id]?.attempt || 0) + 1,
+        failed: false,
+        retrying: false,
+        loaded: false,
+      },
     }));
+  };
+
+  const loaded = (id: string, source: string) => {
+    rememberCachedImage(source);
+    setImageStates((current) => ({
+      ...current,
+      [id]: {
+        attempt: current[id]?.attempt || 0,
+        failed: false,
+        retrying: false,
+        loaded: true,
+      },
+    }));
+  };
+
+  const fail = (id: string, attempt: number, source: string) => {
+    forgetCachedImage(source);
+    clearRetry(id);
+    if (attempt < autoRetryDelays.length) {
+      setImageStates((current) => ({
+        ...current,
+        [id]: {
+          attempt,
+          failed: false,
+          retrying: true,
+          loaded: false,
+        },
+      }));
+      const timer = setTimeout(
+        () => {
+          retryTimers.current.delete(id);
+          setImageStates((current) => ({
+            ...current,
+            [id]: {
+              attempt: attempt + 1,
+              failed: false,
+              retrying: false,
+              loaded: false,
+            },
+          }));
+        },
+        autoRetryDelays[attempt],
+      );
+      retryTimers.current.set(id, timer);
+      return;
+    }
+    setImageStates((current) => ({
+      ...current,
+      [id]: {
+        attempt,
+        failed: true,
+        retrying: false,
+        loaded: false,
+      },
+    }));
+  };
 
   return (
     <div className={styles.gallery}>
@@ -253,11 +352,9 @@ export function GalleryWall({
                 style={{ height: row.height }}
                 key={`${category}-${rowIndex}`}
               >
-                {row.items.map((item) => {
-                  const state = imageStates[item.id] || {
-                    attempt: 0,
-                    failed: false,
-                  };
+                {row.items.map((item, itemIndex) => {
+                  const state = imageStates[item.id] || idleImageState;
+                  const source = thumbnailUrl(item, state.attempt);
                   return (
                     <button
                       type="button"
@@ -278,24 +375,35 @@ export function GalleryWall({
                           图片暂时无法显示，点击重试
                         </span>
                       ) : (
-                        <img
-                          key={`${item.id}-${state.attempt}`}
-                          src={fallbackUrl(item, state.attempt)}
-                          srcSet={srcSet(item, state.attempt)}
-                          sizes={
-                            width < 540
-                              ? "90vw"
-                              : width < 900
-                                ? "50vw"
-                                : `${Math.round((item.width / item.height) * 24)}vw`
-                          }
-                          width={item.width}
-                          height={item.height}
-                          alt={item.altText}
-                          loading={rowIndex < 1 ? "eager" : "lazy"}
-                          decoding="async"
-                          onError={() => fail(item.id)}
-                        />
+                        <>
+                          {(!state.loaded || state.retrying) && (
+                            <span
+                              className={styles.imagePlaceholder}
+                              aria-hidden="true"
+                            />
+                          )}
+                          {!state.retrying && (
+                            <img
+                              key={`${item.id}-${state.attempt}`}
+                              src={source}
+                              width={item.width}
+                              height={item.height}
+                              alt={item.altText}
+                              loading={rowIndex < 1 ? "eager" : "lazy"}
+                              fetchPriority={
+                                rowIndex === 0 && itemIndex === 0
+                                  ? "high"
+                                  : "auto"
+                              }
+                              decoding="async"
+                              data-loaded={state.loaded ? "true" : "false"}
+                              onLoad={() => loaded(item.id, source)}
+                              onError={() =>
+                                fail(item.id, state.attempt, source)
+                              }
+                            />
+                          )}
+                        </>
                       )}
                     </button>
                   );
@@ -383,23 +491,27 @@ export function GalleryWall({
                   if (Math.abs(end - start) > 55) step(end < start ? 1 : -1);
                 }}
               >
-                {imageStates[active.id]?.failed ? (
+                {activeImageState.failed ? (
                   <div className={styles.viewerError}>
                     <span>这张照片暂时无法显示。</span>
                     <button type="button" onClick={() => retry(active.id)}>
                       重新加载
                     </button>
                   </div>
+                ) : activeImageState.retrying ? (
+                  <div className={styles.viewerLoading} role="status">
+                    正在重新加载…
+                  </div>
                 ) : (
                   <LayeredPhoto
-                    key={`${active.id}-${imageStates[active.id]?.attempt || 0}`}
+                    key={`${active.id}-${activeImageState.attempt}`}
                     src={depthSource(
                       active,
-                      imageStates[active.id]?.attempt || 0,
+                      activeImageState.attempt,
                     )}
                     srcSet={srcSet(
                       active,
-                      imageStates[active.id]?.attempt || 0,
+                      activeImageState.attempt,
                     )}
                     sizes="calc(100vw - 136px)"
                     width={active.width}
@@ -411,6 +523,10 @@ export function GalleryWall({
                     depthStatus={active.depthStatus}
                     depthMode="gallery"
                     fit="contain"
+                    onImageLoad={(source) => loaded(active.id, source)}
+                    onImageError={(source) =>
+                      fail(active.id, activeImageState.attempt, source)
+                    }
                     fallback={
                       <div className={styles.viewerError}>
                         <span>这张照片暂时无法显示。</span>

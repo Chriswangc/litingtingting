@@ -3,6 +3,7 @@
 import {
   ArrowRightOutlined,
   ArrowUpOutlined,
+  BarChartOutlined,
   FileDoneOutlined,
   FileTextOutlined,
   PictureOutlined,
@@ -10,8 +11,9 @@ import {
 } from "@ant-design/icons";
 import { contentLabels, type ContentType } from "@liting/contracts";
 import { useQuery } from "@tanstack/react-query";
-import { Table, Tag } from "antd";
+import { Button, Table, Tag } from "antd";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { adminFetch, type AdminUser } from "@/lib/admin";
 
 type Entry = {
@@ -27,6 +29,42 @@ function EntryStatus({ entry }: { entry: Entry }) {
   if (entry.publishedRevisionId) return <Tag color="success">已发布</Tag>;
   if (entry.revisions[0]?.submittedAt) return <Tag color="processing">待发布</Tag>;
   return <Tag>草稿</Tag>;
+}
+
+function VisitStatisticsWidget() {
+  const host = useRef<HTMLDivElement>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const container = host.current;
+    if (!container) return;
+    container.replaceChildren();
+    setFailed(false);
+
+    const script = document.createElement("script");
+    script.id = "LA-DATA-WIDGET";
+    script.src = "https://v6-widget.51.la/v6/LPs3B6rZ89CtCi0I/quote.js?theme=4&col=true&f=12";
+    script.crossOrigin = "anonymous";
+    script.charset = "UTF-8";
+    script.onerror = () => setFailed(true);
+    container.appendChild(script);
+
+    return () => {
+      script.onerror = null;
+      container.replaceChildren();
+    };
+  }, []);
+
+  return (
+    <div className="admin-statistics-widget" aria-live="polite">
+      {failed && (
+        <p className="admin-statistics-fallback">
+          访问统计挂件暂时无法加载，可点击右上方“更多统计”查看完整数据。
+        </p>
+      )}
+      <div ref={host} />
+    </div>
+  );
 }
 
 export default function AdminDashboard() {
@@ -68,6 +106,24 @@ export default function AdminDashboard() {
           </Link>
         ))}
       </div>
+
+      <section className="admin-analytics-panel" aria-labelledby="admin-analytics-title">
+        <div className="admin-analytics-head">
+          <div>
+            <h2 id="admin-analytics-title">访问统计</h2>
+            <p>网站访问概况</p>
+          </div>
+          <Button
+            icon={<BarChartOutlined />}
+            href="https://v6.51.la/report/overview?comId=3179584"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            更多统计
+          </Button>
+        </div>
+        <VisitStatisticsWidget />
+      </section>
 
       <section className="admin-panel admin-recent-panel">
         <div className="admin-panel-head">

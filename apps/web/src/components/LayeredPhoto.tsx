@@ -56,6 +56,8 @@ export type LayeredPhotoProps = {
   fit?: "cover" | "contain";
   depthMode?: "safe" | "gallery";
   fallback?: ReactNode;
+  onImageLoad?: (source: string) => void;
+  onImageError?: (source: string) => void;
 };
 
 export function LayeredPhoto({
@@ -77,6 +79,8 @@ export function LayeredPhoto({
   fit = "cover",
   depthMode = "safe",
   fallback,
+  onImageLoad,
+  onImageError,
 }: LayeredPhotoProps) {
   const stageId = `photo-depth-${useId().replaceAll(":", "")}`;
   const stage = useRef<HTMLDivElement>(null);
@@ -363,7 +367,11 @@ export function LayeredPhoto({
         loading={loading}
         fetchPriority={fetchPriority}
         decoding={decoding}
-        onError={() => setFailed(true)}
+        onLoad={(event) => onImageLoad?.(event.currentTarget.currentSrc)}
+        onError={(event) => {
+          onImageError?.(event.currentTarget.currentSrc);
+          setFailed(true);
+        }}
       />
       <div ref={scene} className="layered-photo__scene" aria-hidden="true" />
       {touch && usable && !reducedMotion && touchMode !== "automatic" && (

@@ -9,6 +9,7 @@ import { getSite } from "@/lib/api";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteChrome } from "@/components/SiteChrome";
 import { MotionEnter } from "@/components/MotionEnter";
+import { CacheRuntime } from "@/components/CacheRuntime";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -58,6 +59,7 @@ export default async function RootLayout({
       </head>
       <body>
         <MotionEnter />
+        <CacheRuntime />
         <noscript>
           <style>{`
             html.m-enter:not(.m-enter-done) .hero[data-enter],

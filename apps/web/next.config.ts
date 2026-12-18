@@ -10,7 +10,7 @@ try {
 
 const adminContentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://res.connect.qq.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' https://res.connect.qq.com https://v6-widget.51.la${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://iili.io https://*.iili.io https://freeimage.host https://*.freeimage.host",
   "font-src 'self' data:",
@@ -24,6 +24,7 @@ const adminContentSecurityPolicy = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  generateBuildId: async () => process.env.NEXT_BUILD_ID || crypto.randomUUID(),
   transpilePackages: ["@liting/contracts"],
   poweredByHeader: false,
   images: { unoptimized: true },
