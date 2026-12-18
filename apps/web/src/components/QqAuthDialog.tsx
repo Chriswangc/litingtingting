@@ -13,7 +13,10 @@ type QqLoginInstance = {
 };
 
 type QqLoginSdk = {
-  init: (config: QqSdkConfig & {
+  init: (config: {
+    appid: string;
+    redirect_uri: string;
+    state: string;
     element: HTMLElement;
     onMessage: (event: string, payload: unknown) => void;
     redirect_type: "parent";
@@ -78,7 +81,9 @@ function QqSdkFrame({
       .then((sdk) => {
         if (cancelled || !container.current) return;
         instance = sdk.init({
-          ...config,
+          appid: config.appId,
+          redirect_uri: config.redirectUri,
+          state: config.state,
           element: container.current,
           redirect_type: "parent",
           scope: [],
