@@ -22,6 +22,7 @@ import {
   toggleTouchDepth,
   type TouchDepthMode,
 } from "@/lib/depth-motion";
+import { parallaxMultiplier } from "@/lib/parallax-multiplier";
 
 type Engine = typeof import("img-auto-parallax");
 type ParallaxElement = HTMLElement & {
@@ -168,7 +169,10 @@ export function LayeredPhoto({
           : "gyro"
         : "hover";
       const separate = depthMode === "gallery" && Boolean(module.hasWebGpu());
-      const definitions = separate
+      const definitions: Array<{
+        layer: "image" | "background" | "foreground";
+        strength: number;
+      }> = separate
         ? [
             {
               layer: "background",
@@ -196,7 +200,18 @@ export function LayeredPhoto({
         element.setAttribute("trigger", trigger);
         element.setAttribute("trigger-hover-target", `#${stageId}`);
         element.setAttribute("strength", String(strength));
-        element.setAttribute("multiplier", "1");
+        element.setAttribute(
+          "multiplier",
+          JSON.stringify(
+            parallaxMultiplier({
+              depthMode,
+              depthStatus,
+              layer,
+              touch,
+              trigger,
+            }),
+          ),
+        );
         // A low gallery threshold keeps the complete subject in front.
         element.setAttribute(
           "cutoff",
@@ -240,6 +255,7 @@ export function LayeredPhoto({
     active,
     depthCutoff,
     depthMode,
+    depthStatus,
     depthStrength,
     depthUrl,
     reducedMotion,

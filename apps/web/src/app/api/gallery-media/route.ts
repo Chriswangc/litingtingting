@@ -21,7 +21,7 @@ async function fetchAllowedImage(source: URL) {
       headers: {
         Accept: "image/avif,image/webp,image/png,image/jpeg",
       },
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(60_000),
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
