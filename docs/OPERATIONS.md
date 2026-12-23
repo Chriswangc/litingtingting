@@ -21,6 +21,8 @@
 
 10. 用超级管理员密码登录 `/admin`，审批需要访问后台的 QQ 申请，并上传第一张已授权素材、发布内容。
 
+QQ 登录入口位于 `/admin/login`，使用官方标识 `apps/web/public/qq/Connect_logo_5.png`。`.env.docker` 必须同时配置 `QQ_APP_ID`、`QQ_APP_KEY`、`QQ_REDIRECT_URI`（回调固定为 `https://<站点域名>/api/v1/auth/qq/callback`，需与 QQ 互联后台登记一致）；未配齐时按钮会被禁用并显示「QQ 登录暂未开放」。变更 QQ 配置后执行 `docker compose --env-file .env.docker up -d --force-recreate api`，并用 `curl -fsS https://<站点域名>/api/v1/auth/providers` 确认 `qqEnabled:true`。
+
 公开页面使用 10 分钟后备刷新的 ISR。首次构建必须提供内容快照，否则构建会直接失败，避免把空页冻结进镜像。Web 缓存目录挂载在 `web_cache` 卷中；重建 Web 镜像后普通访问仍直接读取 ISR 产物。内容快照只是构建产物，数据库仍是唯一内容源。
 
 如果部署在需要 ICP 备案的中国大陆主机，域名和公网入口应先完成相应备案。站点没有依赖任何海外运行时分析服务；B 站播放器只在访客点击视频后连接。

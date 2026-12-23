@@ -2,7 +2,7 @@ import { Controller, Get, NotFoundException, Param, Req } from "@nestjs/common";
 import type { FastifyRequest } from "fastify";
 import { PrismaService } from "./prisma.service.js";
 import { ContentService } from "./content/content.service.js";
-import { defaultSupportCenterConfig, supportCenterSchema, type ContentType } from "@liting/contracts";
+import { defaultSupportCenterConfig, normalizeStoredSupportCenterConfig, type ContentType } from "@liting/contracts";
 import { GalleryService } from "./gallery/gallery.service.js";
 
 const DEFAULT_SITE = {
@@ -83,11 +83,11 @@ export class PublicController {
   async supportCenter() {
     const setting = await this.prisma.siteSetting.findUnique({ where: { key: "supportCenter" } });
     if (!setting?.isPublic) return defaultSupportCenterConfig;
-    const result = supportCenterSchema.safeParse(setting.value);
-    if (!result.success) return defaultSupportCenterConfig;
+    const config = normalizeStoredSupportCenterConfig(setting.value);
+    if (!config) return defaultSupportCenterConfig;
     return {
-      ...result.data,
-      groups: result.data.groups.map((group) => ({
+      ...config,
+      groups: config.groups.map((group) => ({
         ...group,
         accounts: group.accounts.filter((account) => account.enabled),
       })),

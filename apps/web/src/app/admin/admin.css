@@ -1043,8 +1043,64 @@
   font-weight: 600;
 }
 
+.qq-official-block {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 2px 0 20px;
+  text-align: center;
+}
+
+.qq-official-entry {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 腾讯官方「QQ登录」长图标入口：只做点击容器，不对原图加滤镜/遮罩/变形 */
+.qq-official-btn {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  line-height: 0;
+  padding: 0;
+}
+
+.qq-official-btn img {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  width: 230px;
+}
+
+.qq-official-btn:focus-visible {
+  outline: 3px solid var(--admin-accent, #245fce);
+  outline-offset: 4px;
+}
+
+.qq-official-btn:disabled {
+  cursor: not-allowed;
+}
+
+.qq-official-status,
+.qq-official-hint {
+  color: var(--admin-muted, #68757e);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+}
+
 .qq-inline-error {
   margin-top: 12px;
+}
+
+.qq-official-block + .ant-alert,
+.qq-official-block + .qq-inline-error {
+  margin-bottom: 12px;
 }
 
 .qq-dialog-note {

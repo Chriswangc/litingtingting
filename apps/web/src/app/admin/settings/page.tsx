@@ -5,7 +5,7 @@ import { Alert, Button, Card, Form, Input, message } from "antd";
 import {
   bilibiliSourcesSchema,
   defaultSupportCenterConfig,
-  supportCenterSchema,
+  normalizeStoredSupportCenterConfig,
 } from "@liting/contracts";
 import { useEffect, useState } from "react";
 import { memorialTitle } from "@/lib/memorial";
@@ -29,12 +29,10 @@ export default function AdminSettingsPage() {
   const current =
     (settings.data?.activeTopic?.value?.activeTopic as string | undefined) ||
     "team-sii-promotion";
-  const storedSupportCenter = supportCenterSchema.safeParse(
-    settings.data?.supportCenter?.value,
-  );
-  const supportCenter = storedSupportCenter.success
-    ? storedSupportCenter.data
-    : defaultSupportCenterConfig;
+  const supportCenter =
+    normalizeStoredSupportCenterConfig(
+      settings.data?.supportCenter?.value,
+    ) || defaultSupportCenterConfig;
 
   useEffect(() => {
     const value = settings.data?.bilibiliSources?.value;

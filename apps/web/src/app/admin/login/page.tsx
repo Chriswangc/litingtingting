@@ -47,6 +47,10 @@ export default function AdminLogin() {
         <p className="admin-muted">
           使用 QQ 确认身份。已批准的成员会直接进入后台；尚未批准的成员只能填写申请并等待超级管理员审核。
         </p>
+        <div className="qq-official-block">
+          <QqAuthDialog block variant="official" disabled={!qqReady} />
+          <p className="qq-official-hint">使用「QQ登录」确认身份，仅审核通过的成员可进入后台。</p>
+        </div>
         {callbackError && <Alert type="error" showIcon title={callbackError} />}
         {providers.isError && (
           <Alert type="error" showIcon title="暂时无法确认 QQ 登录是否可用，请检查后台服务后重试。" />
@@ -60,7 +64,6 @@ export default function AdminLogin() {
             description="当前尚未完成 QQ 互联应用配置。审核通过的超级管理员仍可使用独立密码入口维护后台。"
           />
         )}
-        <QqAuthDialog block disabled={!qqReady} />
         <div className="admin-login-alternative">
           <span>仅限超级管理员</span>
           <Link href="/admin/super-login">

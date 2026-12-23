@@ -54,6 +54,8 @@ function AccountList({
   groupIndex: number;
   groupTitle: string;
 }) {
+  const form = Form.useFormInstance();
+
   return (
     <Form.List name={["groups", groupIndex, "accounts"]}>
       {(fields, { add, remove, move }) => (
@@ -69,7 +71,7 @@ function AccountList({
           </div>
           {!fields.length && (
             <div className="support-admin-empty">
-              还没有账号。添加后会校验网址与核对日期，保存后可立即在前台查看。
+              还没有账号。添加后会按平台校验网址或 QQ 群号，保存后可立即在前台查看。
             </div>
           )}
           {fields.map((field, index) => (
@@ -131,10 +133,30 @@ function AccountList({
               <div className="admin-form-row">
                 <Form.Item
                   name={[field.name, "handle"]}
-                  label="账号名或 ID"
-                  extra="可填写前台需要的 @ 名称，不会自动拼接链接。"
+                  label="账号 ID / QQ 群号"
+                  extra="普通账号可填写 UID、@ 名称或空间标识；QQ 群只填写数字群号。"
+                  rules={[
+                    { max: 80, message: "账号标识不能超过 80 个字符" },
+                    {
+                      validator: async (_, value) => {
+                        const platform = form.getFieldValue([
+                          "groups",
+                          groupIndex,
+                          "accounts",
+                          field.name,
+                          "platform",
+                        ]);
+                        if (
+                          platform === "QQ_GROUP" &&
+                          !/^\d{5,15}$/.test(String(value || ""))
+                        ) {
+                          throw new Error("QQ 群号须为 5 至 15 位数字");
+                        }
+                      },
+                    },
+                  ]}
                 >
-                  <Input placeholder="@账号名" />
+                  <Input placeholder="例如：961957039 或 8247662344" />
                 </Form.Item>
                 <Form.Item
                   name={[field.name, "checkedAt"]}
@@ -152,17 +174,36 @@ function AccountList({
               </div>
               <Form.Item
                 name={[field.name, "url"]}
-                label="目标链接"
+                label="目标链接（QQ 群可留空）"
                 rules={[
-                  { required: true, message: "填写目标链接" },
-                  { type: "url", message: "填写完整的网址" },
                   {
-                    pattern: /^https?:\/\//,
-                    message: "仅支持 http 或 https 链接",
+                    validator: async (_, value) => {
+                      const platform = form.getFieldValue([
+                        "groups",
+                        groupIndex,
+                        "accounts",
+                        field.name,
+                        "platform",
+                      ]);
+                      if (platform === "QQ_GROUP") return;
+                      if (!value) throw new Error("这个平台需要填写目标链接");
+                      let url: URL;
+                      try {
+                        url = new URL(String(value));
+                      } catch {
+                        throw new Error("填写完整的 http 或 https 网址");
+                      }
+                      if (!["http:", "https:"].includes(url.protocol)) {
+                        throw new Error("仅支持 http 或 https 链接");
+                      }
+                    },
                   },
                 ]}
               >
-                <Input placeholder="https://..." inputMode="url" />
+                <Input
+                  placeholder="普通账号填写 https://...；QQ 群无需填写"
+                  inputMode="url"
+                />
               </Form.Item>
               <Form.Item name={[field.name, "note"]} label="入口说明">
                 <Input
@@ -337,7 +378,7 @@ export function SupportCenterSettings({
 
         <div className="support-admin-save">
           <span>
-            保存时会检查两组结构、网页协议和必填字段；发布后可立即访问前台链接。
+            保存时会检查两组结构、网页协议、QQ 群号和必填字段；发布后可立即在前台生效。
           </span>
           <Button
             type="primary"

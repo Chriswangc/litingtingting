@@ -49,6 +49,7 @@ export const supportCenterPlatforms = [
   { value: "DOUYIN", label: "抖音" },
   { value: "XIAOHONGSHU", label: "小红书" },
   { value: "WECHAT", label: "微信公众号" },
+  { value: "QQ_GROUP", label: "QQ 群" },
   { value: "WEBSITE", label: "官方网站" },
   { value: "OTHER", label: "其他平台" },
 ] as const;
@@ -59,6 +60,7 @@ export const supportCenterPlatformSchema = z.enum(
     "DOUYIN",
     "XIAOHONGSHU",
     "WECHAT",
+    "QQ_GROUP",
     "WEBSITE",
     "OTHER",
   ],
@@ -79,13 +81,38 @@ const supportCenterAccountSchema = z
     platform: supportCenterPlatformSchema,
     name: z.string().trim().min(1, "填写账号显示名").max(40),
     handle: z.string().trim().max(80).default(""),
-    url: publicWebUrl,
+    url: z
+      .union([publicWebUrl, z.literal("")])
+      .optional()
+      .transform((value) => value || undefined),
     note: z.string().trim().max(140).default(""),
     isPrimary: z.boolean().default(false),
     checkedAt: isoDate,
     enabled: z.boolean().default(true),
   })
-  .strict();
+  .strict()
+  .superRefine((account, context) => {
+    if (account.platform === "QQ_GROUP") {
+      if (!/^\d{5,15}$/.test(account.handle)) {
+        context.addIssue({
+          code: "custom",
+          path: ["handle"],
+          message: "QQ 群号须为 5 至 15 位数字",
+        });
+      }
+      return;
+    }
+    if (!account.url) {
+      context.addIssue({
+        code: "custom",
+        path: ["url"],
+        message: "这个平台需要填写目标链接",
+      });
+    }
+  })
+  .transform((account) =>
+    account.platform === "QQ_GROUP" ? { ...account, url: undefined } : account,
+  );
 export type SupportCenterAccount = z.infer<typeof supportCenterAccountSchema>;
 
 const supportCenterGroupConfigSchema = z
@@ -141,6 +168,86 @@ export const defaultSupportCenterConfig: SupportCenterConfig = {
   version: 1,
   eyebrow: "应援中心",
   title: "应援中心与公开账号",
+  lead: "先找到应援会与李婷的公开账号，再核对公告和活动。QQ 群号可直接复制，其他账号会打开对应平台主页。",
+  notice:
+    "请以已核对账号发布的原公告为准。本站不提供付款、报名、收款码或个人名单。",
+  primaryActionLabel: "查看公开账号",
+  groups: [
+    {
+      id: "fanclub",
+      title: "应援会媒体矩阵",
+      description: "应援会公开入口与一号关注点，参与前先核对群名和群号。",
+      accounts: [
+        {
+          id: "00000000-0000-4000-8000-000000000101",
+          platform: "QQ_GROUP",
+          name: "李婷粉丝应援 QQ 群",
+          handle: "961957039",
+          url: undefined,
+          note: "粉丝应援群 · 复制群号后可在 QQ 内搜索核对",
+          isPrimary: true,
+          checkedAt: "2026-12-19",
+          enabled: true,
+        },
+      ],
+    },
+    {
+      id: "idol",
+      title: "李婷的媒体矩阵",
+      description: "李婷官方与个人账号按平台整理，打开后请再次核对账号名。",
+      accounts: [
+        {
+          id: "00000000-0000-4000-8000-000000000201",
+          platform: "WEIBO",
+          name: "李婷官方微博",
+          handle: "微博 UID · 8247662344",
+          url: "https://weibo.com/u/8247662344",
+          note: "李婷官方账号",
+          isPrimary: false,
+          checkedAt: "2026-12-19",
+          enabled: true,
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000202",
+          platform: "WEIBO",
+          name: "李婷个人微博",
+          handle: "微博 UID · 9059307967",
+          url: "https://weibo.com/u/9059307967",
+          note: "李婷个人账号",
+          isPrimary: false,
+          checkedAt: "2026-12-19",
+          enabled: true,
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000203",
+          platform: "DOUYIN",
+          name: "李婷抖音个人号",
+          handle: "",
+          url: "https://www.iesdouyin.com/share/user/MS4wLjABAAAA_BzsNYrUWcrl7WRzi4__0bXNWFyUAAmj0w5pi-NAnoo20xRdE1nwOfcBDdZGeb3X",
+          note: "李婷个人抖音账号",
+          isPrimary: false,
+          checkedAt: "2026-12-19",
+          enabled: true,
+        },
+        {
+          id: "00000000-0000-4000-8000-000000000204",
+          platform: "BILIBILI",
+          name: "一只神秘的听听",
+          handle: "B站空间 · 3690992429435530",
+          url: "https://space.bilibili.com/3690992429435530",
+          note: "李婷个人 B 站空间",
+          isPrimary: false,
+          checkedAt: "2026-12-19",
+          enabled: true,
+        },
+      ],
+    },
+  ],
+};
+
+const legacyEmptySupportCenterConfig = {
+  eyebrow: "应援中心",
+  title: "应援中心与公开账号",
   lead: "先找到应援会与李婷的公开账号，再核对公告和活动。每个入口都列出平台、账号名与核对日期。",
   notice:
     "请以已核对账号发布的原公告为准。本站不提供付款、报名、收款码或个人名单。",
@@ -150,16 +257,37 @@ export const defaultSupportCenterConfig: SupportCenterConfig = {
       id: "fanclub",
       title: "应援会媒体矩阵",
       description: "集中列出应援会公开账号与一号链接，参与前先核对账号名。",
-      accounts: [],
     },
     {
       id: "idol",
       title: "李婷的媒体矩阵",
       description: "按平台整理李婷相关的公开账号与官方页面。",
-      accounts: [],
     },
   ],
-};
+} as const;
+
+export function normalizeStoredSupportCenterConfig(
+  value: unknown,
+): SupportCenterConfig | null {
+  const result = supportCenterSchema.safeParse(value);
+  if (!result.success) return null;
+  const config = result.data;
+  const isEmptyLegacyDefault =
+    config.groups.every((group) => group.accounts.length === 0) &&
+    config.eyebrow === legacyEmptySupportCenterConfig.eyebrow &&
+    config.title === legacyEmptySupportCenterConfig.title &&
+    config.lead === legacyEmptySupportCenterConfig.lead &&
+    config.notice === legacyEmptySupportCenterConfig.notice &&
+    config.primaryActionLabel ===
+      legacyEmptySupportCenterConfig.primaryActionLabel &&
+    config.groups.every(
+      (group, index) =>
+        group.title === legacyEmptySupportCenterConfig.groups[index]!.title &&
+        group.description ===
+          legacyEmptySupportCenterConfig.groups[index]!.description,
+    );
+  return isEmptyLegacyDefault ? defaultSupportCenterConfig : config;
+}
 
 export function normalizeBilibiliPlayerUrl(input: string) {
   const value = input.trim();

@@ -6,6 +6,7 @@ import {
   defaultSupportCenterConfig,
   galleryPhotoUpdateSchema,
   normalizeBilibiliPlayerUrl,
+  normalizeStoredSupportCenterConfig,
   parseContentData,
   supportCenterSchema,
   supportSchema,
@@ -107,6 +108,78 @@ test("support center links keep two groups and only public web protocols", () =>
     normalized.groups.map((group) => group.id),
     ["fanclub", "idol"],
   );
+});
+
+test("support center ships the five verified accounts", () => {
+  const config = supportCenterSchema.parse(defaultSupportCenterConfig);
+  const accounts = config.groups.flatMap((group) => group.accounts);
+  assert.equal(accounts.length, 5);
+  assert.equal(
+    accounts.filter((account) => account.platform === "QQ_GROUP").length,
+    1,
+  );
+  assert.equal(accounts[0]?.platform, "QQ_GROUP");
+  assert.equal(accounts[0]?.handle, "961957039");
+  assert.equal(accounts[0]?.isPrimary, true);
+  assert.equal(
+    accounts.some(
+      (account) =>
+        account.url?.includes("?") || account.url?.includes("utm_"),
+    ),
+    false,
+  );
+});
+
+test("QQ groups use numeric handles while other accounts require links", () => {
+  const invalidGroup = structuredClone(defaultSupportCenterConfig);
+  invalidGroup.groups[0]!.accounts[0]!.handle = "not-a-number";
+  assert.equal(supportCenterSchema.safeParse(invalidGroup).success, false);
+
+  const missingLink = structuredClone(defaultSupportCenterConfig);
+  delete missingLink.groups[1]!.accounts[0]!.url;
+  assert.equal(supportCenterSchema.safeParse(missingLink).success, false);
+
+  const qqOnly = structuredClone(defaultSupportCenterConfig);
+  qqOnly.groups[0]!.accounts[0]!.url = "https://example.com/ignored";
+  assert.equal(supportCenterSchema.safeParse(qqOnly).success, true);
+});
+
+test("legacy empty starter configs upgrade without replacing custom settings", () => {
+  const legacy = {
+    version: 1,
+    eyebrow: "应援中心",
+    title: "应援中心与公开账号",
+    lead: "先找到应援会与李婷的公开账号，再核对公告和活动。每个入口都列出平台、账号名与核对日期。",
+    notice:
+      "请以已核对账号发布的原公告为准。本站不提供付款、报名、收款码或个人名单。",
+    primaryActionLabel: "查看公开账号",
+    groups: [
+      {
+        id: "fanclub",
+        title: "应援会媒体矩阵",
+        description: "集中列出应援会公开账号与一号链接，参与前先核对账号名。",
+        accounts: [],
+      },
+      {
+        id: "idol",
+        title: "李婷的媒体矩阵",
+        description: "按平台整理李婷相关的公开账号与官方页面。",
+        accounts: [],
+      },
+    ],
+  };
+  assert.equal(
+    normalizeStoredSupportCenterConfig(legacy)?.groups.flatMap(
+      (group) => group.accounts,
+    ).length,
+    5,
+  );
+
+  const custom = structuredClone(legacy);
+  custom.title = "站点自定义账号页";
+  const normalized = normalizeStoredSupportCenterConfig(custom);
+  assert.equal(normalized?.title, "站点自定义账号页");
+  assert.equal(normalized?.groups[0]?.accounts.length, 0);
 });
 
 test("video references must be Bilibili BV ids", () => {

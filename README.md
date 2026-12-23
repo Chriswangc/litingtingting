@@ -59,6 +59,8 @@ pnpm db:seed
 
 需要 QQ 登录时，在 QQ 互联网站应用中登记精确的回调地址，并把 `QQ_APP_ID`、`QQ_APP_KEY` 和 `QQ_REDIRECT_URI` 配置到 API 环境。三项未配齐时 QQ 入口会显示暂未开放，不会影响超级管理员密码入口。应用密钥只能放在服务端环境中，不能写入 `NEXT_PUBLIC_*` 变量或提交到仓库。
 
+`/admin/login` 的 QQ 登录入口使用腾讯官方「QQ登录」长图标 `apps/web/public/qq/Connect_logo_5.png`（230×48，原图不得改画、替换或加滤镜），放在登录卡片首要位置；修改登录页时不要换回通用图标按钮。提交 QQ 互联审核前先访问 `GET /api/v1/auth/providers` 确认为 `{"qqEnabled":true}`，再检查页面出现可点击的官方 QQ 登录按钮。
+
 分别启动 API 与 Next.js：
 
 ```bash

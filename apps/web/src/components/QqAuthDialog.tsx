@@ -129,12 +129,15 @@ export function QqAuthDialog({
   disabled = false,
   block = false,
   type = "primary",
+  variant = "button",
 }: {
   startPath?: string;
   label?: string;
   disabled?: boolean;
   block?: boolean;
   type?: "primary" | "default";
+  /** official: 登录页专用腾讯标准「QQ登录」长图标（230×48 原图，不修改图标外观） */
+  variant?: "button" | "official";
 }) {
   const [config, setConfig] = useState<QqSdkConfig | null>(null);
   const [loading, setLoading] = useState(false);
@@ -160,17 +163,36 @@ export function QqAuthDialog({
 
   return (
     <>
-      <Button
-        type={type}
-        block={block}
-        size="large"
-        icon={<QqOutlined />}
-        loading={loading}
-        disabled={disabled}
-        onClick={begin}
-      >
-        {label}
-      </Button>
+      {variant === "official" ? (
+        <div className="qq-official-entry">
+          <button
+            type="button"
+            className="qq-official-btn"
+            aria-label="QQ登录"
+            disabled={disabled || loading}
+            onClick={begin}
+          >
+            <img src="/qq/Connect_logo_5.png" width={230} height={48} alt="QQ登录" />
+          </button>
+          {loading && (
+            <span className="qq-official-status" role="status">
+              正在准备 QQ 登录…
+            </span>
+          )}
+        </div>
+      ) : (
+        <Button
+          type={type}
+          block={block}
+          size="large"
+          icon={<QqOutlined />}
+          loading={loading}
+          disabled={disabled}
+          onClick={begin}
+        >
+          {label}
+        </Button>
+      )}
       {error && !config && <Alert className="qq-inline-error" type="error" showIcon title={error} />}
       <Modal
         open={Boolean(config)}
