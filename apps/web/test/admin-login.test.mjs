@@ -18,9 +18,9 @@ test("QQ 登录页无需会话即可显示，不再接受公开密码表单", as
   assert.match(html, /使用 QQ 登录/);
   assert.match(html, /\/admin\/super-login/);
   assert.doesNotMatch(html, /autocomplete="current-password"/i);
-  assert.match(response.headers.get("content-security-policy") || "", /script-src[^;]+https:\/\/res\.connect\.qq\.com/);
+  assert.doesNotMatch(response.headers.get("content-security-policy") || "", /res\.connect\.qq\.com/);
   assert.match(response.headers.get("content-security-policy") || "", /script-src[^;]+https:\/\/v6-widget\.51\.la/);
-  assert.match(response.headers.get("content-security-policy") || "", /frame-src https:\/\/graph\.qq\.com/);
+  assert.match(response.headers.get("content-security-policy") || "", /frame-src 'none'/);
   assert.equal(response.headers.get("x-frame-options"), "DENY");
   assert.doesNotMatch(html, /LA-DATA-WIDGET/);
 });

@@ -10,11 +10,11 @@ try {
 
 const adminContentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://res.connect.qq.com https://v6-widget.51.la${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' https://v6-widget.51.la${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://iili.io https://*.iili.io https://freeimage.host https://*.freeimage.host",
   "font-src 'self' data:",
-  "frame-src https://graph.qq.com https://*.qq.com",
+  "frame-src 'none'",
   `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}${process.env.NODE_ENV === "production" ? "" : " ws: wss:"}`,
   "object-src 'none'",
   "base-uri 'self'",
