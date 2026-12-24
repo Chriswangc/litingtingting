@@ -23,6 +23,7 @@ const adminContentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   output: "standalone",
   generateBuildId: async () => process.env.NEXT_BUILD_ID || crypto.randomUUID(),
   transpilePackages: ["@liting/contracts"],
