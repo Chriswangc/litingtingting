@@ -55,6 +55,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["antd", "@ant-design/icons"],
+    parallelServerBuildTraces: false,
+    parallelServerCompiles: false,
+    webpackMemoryOptimizations: true,
   },
 };
 
