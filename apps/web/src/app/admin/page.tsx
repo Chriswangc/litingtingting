@@ -169,7 +169,7 @@ export default function AdminDashboard() {
           <span className="admin-tip-icon" aria-hidden="true"><TeamOutlined /></span>
           <div>
             <b>权限提醒</b>
-            <p>编辑可以保存草稿和上传授权素材，但只有管理员能发布、下线、配置站点或调整账号权限。</p>
+            <p>编辑可以保存草稿和上传授权素材；管理员可以发布、下线与配置站点；账号权限只由最高管理员调整。</p>
           </div>
         </div>
       )}

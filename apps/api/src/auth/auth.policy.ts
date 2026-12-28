@@ -1,6 +1,7 @@
-export const ABSOLUTE_SESSION_TTL_MS = 72 * 60 * 60 * 1000;
-export const APPLICATION_SESSION_TTL_MS = 30 * 60 * 1000;
-export const QQ_FLOW_TTL_MS = 10 * 60 * 1000;
+export const ABSOLUTE_SESSION_TTL_MS = 15 * 24 * 60 * 60 * 1000;
+export const ABSOLUTE_SESSION_TTL_SECONDS = Math.floor(
+  ABSOLUTE_SESSION_TTL_MS / 1000,
+);
 
 export function sessionExpiresAt(issuedAt: Date) {
   return new Date(issuedAt.getTime() + ABSOLUTE_SESSION_TTL_MS);
@@ -17,7 +18,8 @@ export function isSessionAlive(
 export function canUsePasswordLogin(user: {
   role: string;
   active: boolean;
+  email: string | null;
   passwordHash: string | null;
 }) {
-  return user.active && user.role === "SUPER_ADMIN" && Boolean(user.passwordHash);
+  return user.active && Boolean(user.email) && Boolean(user.passwordHash);
 }

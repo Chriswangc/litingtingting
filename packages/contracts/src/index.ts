@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const roles = ["SUPER_ADMIN", "ADMIN", "EDITOR"] as const;
+export const roles = ["OWNER", "ADMIN", "EDITOR"] as const;
 export const roleSchema = z.enum(roles);
 export type Role = z.infer<typeof roleSchema>;
 
@@ -585,7 +585,7 @@ export function parseContentData<T extends ContentType>(type: T, value: unknown)
 
 export const loginSchema = z.object({
   email: z.string().trim().email().max(200),
-  password: z.string().min(12).max(200),
+  password: z.string().min(1).max(200),
 });
 
 export const createRevisionSchema = z.object({
@@ -660,48 +660,55 @@ export const galleryPhotoVisibilitySchema = z.object({
   visible: z.boolean(),
 });
 
-export const accessApplicationInputSchema = z
-  .object({
-    name: z.string().trim().min(1, "请填写名字").max(80, "名字不能超过 80 个字符"),
-    pocket48Id: z
-      .string()
-      .trim()
-      .min(1, "请填写口袋 48 ID")
-      .max(80, "口袋 48 ID 不能超过 80 个字符")
-      .transform((value) => value.normalize("NFKC").replace(/\s+/g, " ")),
-  })
-  .strict();
-
-export function normalizePocket48Id(value: string) {
-  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
-}
-
-export const approveAccessApplicationSchema = z
-  .object({ role: z.enum(["ADMIN", "EDITOR"]) })
-  .strict();
-
-export const rejectAccessApplicationSchema = z
-  .object({ reason: z.string().trim().min(2, "请填写拒绝原因").max(500, "拒绝原因不能超过 500 个字符") })
-  .strict();
-
 export const updateAdminUserSchema = z
   .object({
     active: z.boolean().optional(),
-    role: z.enum(["SUPER_ADMIN", "ADMIN", "EDITOR"]).optional(),
+    role: z.enum(["ADMIN", "EDITOR"]).optional(),
+    email: z.string().trim().email().max(200).transform((value) => value.toLowerCase()).optional(),
     name: z.string().trim().min(1, "请填写姓名").max(80, "姓名不能超过 80 个字符").optional(),
-    pocket48Id: z
-      .string()
-      .trim()
-      .min(1, "请填写口袋 48 ID")
-      .max(80, "口袋 48 ID 不能超过 80 个字符")
-      .transform((value) => value.normalize("NFKC").replace(/\s+/g, " "))
-      .optional(),
+    currentPassword: z.string().min(1, "修改登录邮箱需要验证当前密码").max(200).optional(),
   })
   .strict()
   .refine(
     (value) => Object.values(value).some((entry) => entry !== undefined),
     "没有可更新的内容",
-  );
+  )
+  .refine((value) => !value.email || Boolean(value.currentPassword), {
+    path: ["currentPassword"],
+    message: "修改登录邮箱需要验证当前密码",
+  });
+
+export const createUserSchema = z
+  .object({
+    email: z.string().trim().email().max(200).transform((value) => value.toLowerCase()),
+    name: z.string().trim().min(1, "请填写姓名").max(80, "姓名不能超过 80 个字符"),
+    role: z.enum(["ADMIN", "EDITOR"]),
+    temporaryPassword: z.string().min(12, "临时密码至少 12 位").max(200),
+  })
+  .strict();
+
+export const resetUserPasswordSchema = z
+  .object({
+    temporaryPassword: z.string().min(12, "临时密码至少 12 位").max(200),
+  })
+  .strict();
+
+export const updateOwnProfileSchema = z
+  .object({
+    name: z.string().trim().min(1, "请填写姓名").max(80, "姓名不能超过 80 个字符"),
+  })
+  .strict();
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "请输入当前密码").max(200),
+    newPassword: z.string().min(12, "新密码至少 12 位").max(200),
+  })
+  .strict()
+  .refine((value) => value.currentPassword !== value.newPassword, {
+    path: ["newPassword"],
+    message: "新密码不能与当前密码相同",
+  });
 
 export const settingSchema = z.object({
   value: z.record(z.string(), z.unknown()),

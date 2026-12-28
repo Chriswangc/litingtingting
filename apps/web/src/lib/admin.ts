@@ -6,7 +6,8 @@ export type AdminUser = {
   id: string;
   email: string | null;
   name: string;
-  role: "SUPER_ADMIN" | "ADMIN" | "EDITOR";
+  role: "OWNER" | "ADMIN" | "EDITOR";
+  mustChangePassword: boolean;
 };
 
 export async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -18,9 +19,8 @@ export async function adminFetch<T>(path: string, init: RequestInit = {}): Promi
     if (response.status === 404 && path === "/auth/login") {
       throw new Error("找不到登录接口，请检查后台服务地址。");
     }
-    const publicAdminPage = ["/admin/login", "/admin/super-login", "/admin/access"].includes(
-      typeof window !== "undefined" ? location.pathname : "",
-    );
+    const publicAdminPage =
+      typeof window !== "undefined" && location.pathname === "/admin/login";
     if (response.status === 401 && typeof window !== "undefined" && !publicAdminPage) {
       location.replace("/admin/login");
     }

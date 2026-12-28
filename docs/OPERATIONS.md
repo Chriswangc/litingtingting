@@ -16,12 +16,12 @@
      api node_modules/.bin/tsx apps/api/scripts/export-public-snapshot.ts
    ```
 7. 使用该快照构建并启动 Web：`docker compose --env-file .env.docker up -d --build web caddy`。
-8. 用 `docker compose --env-file .env.docker run --rm -e ... api node apps/api/dist/create-admin.js` 创建第一位超级管理员；同一命令也可用 `ADMIN_USER_ID` 恢复已有 QQ 超级管理员。
+8. 用 `docker compose --env-file .env.docker run --rm -e ... api node apps/api/dist/create-admin.js` 创建唯一最高管理员；同一命令也可用 `ADMIN_USER_ID` 恢复该账号。
 9. 需要初始档案时运行 `docker compose --env-file .env.docker run --rm api ./apps/api/node_modules/.bin/tsx apps/api/prisma/seed.ts`；种子不会覆盖同 slug 的已有内容。
 
-10. 用超级管理员密码登录 `/admin`，审批需要访问后台的 QQ 申请，并上传第一张已授权素材、发布内容。
+10. 用最高管理员邮箱和密码登录 `/admin`，在“账号与权限”页为成员创建账号和临时密码，并上传第一张已授权素材、发布内容。
 
-QQ 登录入口位于 `/admin/login`，使用官方标识 `apps/web/public/qq/Connect_logo_5.png`。`.env.docker` 必须同时配置 `QQ_APP_ID`、`QQ_APP_KEY`、`QQ_REDIRECT_URI`（回调固定为 `https://<站点域名>/api/v1/auth/qq/callback`，需与 QQ 互联后台登记一致）；未配齐时按钮会被禁用并显示「QQ 登录暂未开放」。变更 QQ 配置后执行 `docker compose --env-file .env.docker up -d --force-recreate api`，并用 `curl -fsS https://<站点域名>/api/v1/auth/providers` 确认 `qqEnabled:true`。
+后台已移除 QQ 登录与访问申请。成员使用邮箱和密码登录，最高管理员通过“账号与权限”页创建和恢复账号。
 
 公开页面使用 10 分钟后备刷新的 ISR。首次构建必须提供内容快照，否则构建会直接失败，避免把空页冻结进镜像。Web 缓存目录挂载在 `web_cache` 卷中；重建 Web 镜像后普通访问仍直接读取 ISR 产物。内容快照只是构建产物，数据库仍是唯一内容源。
 
@@ -102,7 +102,7 @@ curl -sI https://example.com/videos
 
 - 容器日志使用 `docker compose --env-file .env.docker logs api web caddy`；日志中不得输出密码、会话 token、授权凭证全文。
 - 发布、下线、创建用户、修改权限、修改设置与归档媒体写入 `AuditLog`，管理员在后台“操作记录”查看。
-- 公开页面在生产环境加载 51.LA 访问统计；后台页面不主动加载。统计配置只使用公开站点 ID，不保存访客账号，也不把后台操作记录发送给统计服务。
+- 公开页面与登录后的后台工作台会加载 51.LA 公开统计挂件。统计配置只使用公开站点 ID，不保存访客账号，也不把后台操作记录发送给统计服务。
 
 ## 回退
 

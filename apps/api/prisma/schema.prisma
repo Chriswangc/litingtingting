@@ -8,7 +8,7 @@ datasource db {
 }
 
 enum Role {
-  SUPER_ADMIN
+  OWNER
   ADMIN
   EDITOR
 }
@@ -24,11 +24,6 @@ enum AccessApplicationEventType {
   RESUBMITTED
   APPROVED
   REJECTED
-}
-
-enum QqAuthFlowPurpose {
-  LOGIN
-  BIND
 }
 
 enum ContentType {
@@ -80,6 +75,7 @@ model User {
   name                 String
   role                 Role
   passwordHash         String?
+  mustChangePassword   Boolean                  @default(false)
   active               Boolean                  @default(true)
   pocket48Id           String?
   pocket48IdNormalized String?                  @unique
@@ -89,7 +85,6 @@ model User {
   qqIdentity           QqIdentity?
   reviewedApplications AccessApplication[]      @relation("ReviewedBy")
   accessEvents         AccessApplicationEvent[]
-  qqAuthFlows          QqAuthFlow[]
   revisions            ContentRevision[]
   media                MediaAsset[]
   galleryPhotos        GalleryPhoto[]
@@ -105,37 +100,10 @@ model QqIdentity {
   userId              String?              @unique @db.Uuid
   user                User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
   application         AccessApplication?
-  applicationSessions ApplicationSession[]
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
 
   @@unique([appId, openId])
-}
-
-model ApplicationSession {
-  id         String     @id @default(uuid()) @db.Uuid
-  tokenHash  String     @unique
-  identityId String     @db.Uuid
-  identity   QqIdentity @relation(fields: [identityId], references: [id], onDelete: Cascade)
-  expiresAt  DateTime
-  createdAt  DateTime   @default(now())
-
-  @@index([identityId])
-  @@index([expiresAt])
-}
-
-model QqAuthFlow {
-  id          String            @id @default(uuid()) @db.Uuid
-  stateHash   String            @unique
-  browserHash String
-  purpose     QqAuthFlowPurpose
-  userId      String?           @db.Uuid
-  user        User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt   DateTime
-  consumedAt  DateTime?
-  createdAt   DateTime          @default(now())
-
-  @@index([expiresAt])
 }
 
 model AccessApplication {
@@ -182,10 +150,17 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   expiresAt DateTime
   createdAt DateTime @default(now())
-  lastSeen  DateTime @default(now())
 
   @@index([userId])
   @@index([expiresAt])
+}
+
+model LoginRateLimit {
+  key             String   @id
+  windowStartedAt DateTime
+  attempts        Int
+
+  @@index([windowStartedAt])
 }
 
 model MediaAsset {

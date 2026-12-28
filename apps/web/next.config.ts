@@ -32,7 +32,7 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        source: "/admin/:path((?!login(?:/|$)|super-login(?:/|$)|access(?:/|$)).*)?",
+        source: "/admin/:path((?!login(?:/|$)).*)?",
         missing: [{ type: "cookie", key: "liting_session" }],
         destination: "/admin/login",
         permanent: false,

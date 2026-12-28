@@ -7,8 +7,9 @@ import fastifyCookie from "@fastify/cookie";
 import { ConfigService } from "@nestjs/config";
 import { AppModule } from "./app.module.js";
 import { AppExceptionFilter } from "./common/http-exception.filter.js";
+import { TRUSTED_PROXY_RANGES } from "./trust-proxy.js";
 
-const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter({ trustProxy: true }), {
+const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter({ trustProxy: TRUSTED_PROXY_RANGES }), {
   bufferLogs: true,
 });
 const config = app.get(ConfigService);
@@ -26,7 +27,7 @@ await app.register(fastifyCookie as never);
 app.enableCors({
   origin: (config.get<string>("WEB_ORIGIN") || "http://localhost:3000").split(",").map((value) => value.trim()),
   credentials: true,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 });
 app.useGlobalFilters(new AppExceptionFilter());
 app.enableShutdownHooks();

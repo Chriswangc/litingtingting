@@ -21,7 +21,7 @@
 
 后台：
 
-- 超级管理员、管理员与编辑三种角色；普通成员使用 QQ 申请准入，密码仅保留给超级管理员。
+- 最高管理员、管理员与编辑三种角色；后台账号由最高管理员创建，统一使用邮箱密码登录。
 - 不可变内容修订、草稿/提交/发布/下线、历史版本回退。
 - 媒体授权登记、原图私有保存、EXIF 清理、AVIF/WebP/JPEG 多尺寸。
 - 纪念专题、账号、操作审计。
@@ -42,7 +42,7 @@ cp -n apps/web/.env.example apps/web/.env.local
 pnpm --filter @liting/api exec prisma migrate deploy
 ```
 
-创建首位超级管理员，然后写入初始内容。这个命令也会把同一邮箱的现有账号恢复为启用状态并重置密码：
+创建首位最高管理员，然后写入初始内容。这个命令也会把同一邮箱的现有账号恢复为启用状态并重置密码：
 
 ```bash
 ADMIN_EMAIL=admin@example.com \
@@ -53,13 +53,9 @@ pnpm admin:create
 pnpm db:seed
 ```
 
-后台不开放密码注册。超级管理员可以审批 QQ 申请；普通管理员和编辑获批后只能使用 QQ。所有正式会话在登录后 72 小时固定到期，不会因使用后台而延长。
+后台不开放注册。最高管理员创建、停用账号并重置临时密码；成员首次登录必须修改密码。用户登录后可以修改自己的显示姓名和密码。所有会话在登录后 15 天固定到期，不会因使用后台而延长。
 
-需要恢复一个没有邮箱的 QQ 超级管理员时，用 `ADMIN_USER_ID` 指定已有账号后再次运行 `pnpm admin:create`；命令会要求 `ADMIN_PASSWORD`，恢复该账号的启用状态和超级管理员角色，并撤销它已有的后台会话。只有拥有服务器环境权限的人可以执行。
-
-需要 QQ 登录时，在 QQ 互联网站应用中登记精确的回调地址，并把 `QQ_APP_ID`、`QQ_APP_KEY` 和 `QQ_REDIRECT_URI` 配置到 API 环境。三项未配齐时 QQ 入口会显示暂未开放，不会影响超级管理员密码入口。应用密钥只能放在服务端环境中，不能写入 `NEXT_PUBLIC_*` 变量或提交到仓库。
-
-`/admin/login` 的 QQ 登录入口使用腾讯官方「QQ登录」长图标 `apps/web/public/qq/Connect_logo_5.png`（230×48，原图不得改画、替换或加滤镜），放在登录卡片首要位置；修改登录页时不要换回通用图标按钮。提交 QQ 互联审核前先访问 `GET /api/v1/auth/providers` 确认为 `{"qqEnabled":true}`，再检查页面出现可点击的官方 QQ 登录按钮。
+需要恢复最高管理员时，用 `ADMIN_USER_ID` 指定已有账号后再次运行 `pnpm admin:create`；命令会要求 `ADMIN_PASSWORD`，恢复该账号的启用状态和最高权限，并撤销已有后台会话。只有拥有服务器环境权限的人可以执行。
 
 分别启动 API 与 Next.js：
 
@@ -77,12 +73,12 @@ pnpm dev
 
 ```bash
 cp .env.docker.example .env.docker
-# 修改域名、数据库密码、WEB_ORIGIN 与 REVALIDATE 密钥；需要 QQ 登录时填写 QQ 应用配置
+# 修改域名、数据库密码、WEB_ORIGIN 与 REVALIDATE 密钥
 mkdir -p media/private media/public backups
 docker compose --env-file .env.docker up -d --build
 ```
 
-首次创建超级管理员：
+首次创建最高管理员：
 
 ```bash
 docker compose --env-file .env.docker run --rm \
@@ -92,7 +88,7 @@ docker compose --env-file .env.docker run --rm \
   api node apps/api/dist/create-admin.js
 ```
 
-超级管理员创建后，可选导入初始档案（已存在的同 slug 内容不会被覆盖）：
+最高管理员创建后，可选导入初始档案（已存在的同 slug 内容不会被覆盖）：
 
 ```bash
 docker compose --env-file .env.docker run --rm api \

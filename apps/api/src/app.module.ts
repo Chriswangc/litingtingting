@@ -19,11 +19,10 @@ import {
   FreeimageHost,
 } from "./gallery/gallery-image-host.js";
 import { GalleryAdminController } from "./gallery/gallery-admin.controller.js";
-import { QqAuthService } from "./auth/qq-auth.service.js";
-import { AccessSessionService } from "./auth/access-session.service.js";
-import { AccessController } from "./auth/access.controller.js";
-import { AccessApprovalService } from "./auth/access-approval.service.js";
-import { AccessApprovalController } from "./auth/access-approval.controller.js";
+import { AccountController } from "./auth/account.controller.js";
+import { AccountService } from "./auth/account.service.js";
+import { OwnerUsersController } from "./auth/owner-users.controller.js";
+import { OwnerUsersService } from "./auth/owner-users.service.js";
 
 @Module({
   imports: [
@@ -37,17 +36,16 @@ import { AccessApprovalController } from "./auth/access-approval.controller.js";
     PublicController,
     MediaPublicController,
     AuthController,
-    AccessController,
-    AccessApprovalController,
+    AccountController,
+    OwnerUsersController,
     AdminController,
     GalleryAdminController,
   ],
   providers: [
     PrismaService,
     AuthService,
-    QqAuthService,
-    AccessSessionService,
-    AccessApprovalService,
+    AccountService,
+    OwnerUsersService,
     AuthGuard,
     OptionalAuthGuard,
     AuditService,
