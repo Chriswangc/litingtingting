@@ -7,9 +7,9 @@ export class RevalidationService {
 
   constructor(private readonly config: ConfigService) {}
 
-  async revalidate(paths: string[]) {
+  async revalidate(paths: string[]): Promise<boolean> {
     const url = this.config.get<string>("REVALIDATE_URL");
-    if (!url) return;
+    if (!url) return true;
     try {
       const response = await fetch(url, {
         method: "POST",
@@ -20,10 +20,15 @@ export class RevalidationService {
         body: JSON.stringify({ paths }),
         signal: AbortSignal.timeout(3500),
       });
-      if (!response.ok) this.logger.warn(`Cache revalidation returned HTTP ${response.status}`);
+      if (!response.ok) {
+        this.logger.warn(`Cache revalidation returned HTTP ${response.status}`);
+        return false;
+      }
+      return true;
     } catch (error) {
       // Public pages also refresh on a short interval; a failed webhook must not roll back a publish.
       this.logger.warn(`Cache revalidation failed: ${error instanceof Error ? error.message : String(error)}`);
+      return false;
     }
   }
 }

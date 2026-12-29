@@ -4,6 +4,7 @@ import { PrismaService } from "./prisma.service.js";
 import { ContentService } from "./content/content.service.js";
 import { defaultSupportCenterConfig, normalizeStoredSupportCenterConfig, type ContentType } from "@liting/contracts";
 import { GalleryService } from "./gallery/gallery.service.js";
+import { CopyService } from "./copy/copy.service.js";
 
 const DEFAULT_SITE = {
   name: "李婷个人站 ｜ LI TING",
@@ -29,7 +30,13 @@ export class PublicController {
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
     private readonly gallery: GalleryService,
+    private readonly copy: CopyService,
   ) {}
+
+  @Get("copy/:page")
+  copyPage(@Param("page") page: string) {
+    return this.copy.publicValues(page);
+  }
 
   @Get("site")
   async site() {

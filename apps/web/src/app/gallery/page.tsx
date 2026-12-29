@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import { GalleryClient } from "@/components/GalleryClient";
 import { GalleryWall } from "@/components/GalleryWall";
 import { PageIntro } from "@/components/PageIntro";
-import { getAllContent, getGalleryCollection } from "@/lib/api";
+import { getAllContent, getCopyPage, getGalleryCollection } from "@/lib/api";
 import { asRecord } from "@/lib/data";
 import styles from "./gallery.module.css";
 
-export const metadata: Metadata = {
-  title: "影像收藏",
-  description:
-    "按舞台、日常与活动浏览李婷的影像收藏，沿策展顺序查看每一张照片。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = await getCopyPage("gallery");
+  return { title: copy.metaTitle, description: copy.metaDescription };
+}
 export const dynamic = "force-dynamic";
 
 export default async function GalleryPage({
@@ -20,9 +19,10 @@ export default async function GalleryPage({
 }) {
   if (process.env.GALLERY_COLLECTION_ENABLED === "false")
     return <LegacyGalleryPage />;
-  const [gallery, query] = await Promise.all([
+  const [gallery, query, copy] = await Promise.all([
     getGalleryCollection(),
     searchParams,
+    getCopyPage("gallery"),
   ]);
   const requested =
     typeof query.category === "string" ? query.category : undefined;
@@ -38,13 +38,13 @@ export default async function GalleryPage({
         <div className={`wrap ${styles.shell}`}>
           <header className={styles.heading}>
             <div>
-              <p className="eyebrow">ARCHIVE / 影像收藏</p>
-              <h1>影像收藏</h1>
+              <p className="eyebrow" data-copy-slot="eyebrow">{copy.eyebrow}</p>
+              <h1 data-copy-slot="title">{copy.title}</h1>
             </div>
             <div className={styles.intro}>
-              <p>从舞台到日常，按主题收拢每一次被镜头留住的相见。</p>
+              <p data-copy-slot="intro">{copy.intro}</p>
               <span>
-                <strong>{gallery.total}</strong> 张公开影像
+                <strong>{gallery.total}</strong> <span data-copy-slot="countLabel">{copy.countLabel}</span>
               </span>
             </div>
           </header>
@@ -56,7 +56,7 @@ export default async function GalleryPage({
 }
 
 async function LegacyGalleryPage() {
-  const items = await getAllContent("gallery");
+  const [items, copy] = await Promise.all([getAllContent("gallery"), getCopyPage("gallery")]);
   const totalImages = items.reduce(
     (count, item) =>
       count +
@@ -70,20 +70,15 @@ async function LegacyGalleryPage() {
       <PageIntro
         photo="pink"
         index="04"
-        eyebrow="GALLERY / 影像收藏"
-        title={
-          <>
-            把灯光，
-            <br />
-            留在画幅里。
-          </>
-        }
-        lead="公演返图、外务、生日节日与应援存档。旧版图库会在影像迁移完成后切换到新的图墙。"
+        eyebrow={copy.legacyEyebrow!}
+        title={copy.legacyTitle}
+        lead={copy.legacyLead!}
+        copySlots={{ eyebrow: "legacyEyebrow", title: "legacyTitle", lead: "legacyLead" }}
         accent="silver"
         aside={
           <div className="gallery-count">
             <strong>{totalImages}</strong>
-            <span>已收录影像</span>
+            <span data-copy-slot="countLabel">{copy.countLabel}</span>
           </div>
         }
       />

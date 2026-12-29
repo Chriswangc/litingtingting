@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import { getList } from "@/lib/api";
+import { getCopyPage, getList } from "@/lib/api";
 import { asRecord, list, number, text } from "@/lib/data";
 import { PageIntro } from "@/components/PageIntro";
 
-export const metadata: Metadata = {
-  title: "入坑指南",
-  description: "面向新粉丝的李婷入坑顺序、舞台观看方式与官方渠道指南。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = await getCopyPage("guide");
+  return { title: copy.metaTitle, description: copy.metaDescription };
+}
 export const revalidate = 600;
 
 export default async function GuidePage() {
-  const { items } = await getList("guide", "pageSize=48");
+  const [{ items }, copy] = await Promise.all([getList("guide", "pageSize=48"), getCopyPage("guide")]);
   const guides = [...items].sort(
     (a, b) => number(asRecord(a.data).order) - number(asRecord(b.data).order),
   );
@@ -19,20 +19,15 @@ export default async function GuidePage() {
       <PageIntro
         photo="terrace"
         index="07"
-        eyebrow="NEW FAN GUIDE / 入坑指南"
-        title={
-          <>
-            现在入坑，
-            <br />
-            正好赶上她成长。
-          </>
-        }
-        lead="不用一次补齐所有年份。先认识她是谁，再学会怎么看公演，最后把完整舞台交还给官方渠道。"
+        eyebrow={copy.eyebrow!}
+        title={copy.title}
+        lead={copy.lead!}
+        copySlots={{ eyebrow: "eyebrow", title: "title", lead: "lead" }}
         accent="lemon"
       />
       <section className="guide-section section-pad">
         {!guides.length && (
-          <div className="empty-state">入坑指南正在整理。</div>
+          <div className="empty-state" data-copy-slot="empty" data-copy-optional>{copy.empty}</div>
         )}
         {guides.map((entry, index) => {
           const data = asRecord(entry.data);

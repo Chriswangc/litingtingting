@@ -98,6 +98,19 @@ curl -sI https://example.com/videos
 - 数据库或内容 schema 变更必须新增迁移，不修改已经部署的历史迁移。
 - 发布前在副本数据库恢复最新备份并试跑迁移与 `pnpm build`。
 
+## 页面文案
+
+后台“页面文案”使用独立的 `CopyPage` 与 `CopyRevision` 表。迁移只建立结构和权限，不会替换现网文字；没有已发布记录的页面继续读取程序中登记的现网原文。
+
+第一次部署后，可以先预检“档案馆说明”版本，再把它逐页保存为待审版本：
+
+```bash
+pnpm --filter @liting/api copy:seed-drafts -- --dry-run
+pnpm --filter @liting/api copy:seed-drafts
+```
+
+脚本需要一个已完成密码设置的站长账号，用来记录提交者。它只提交待审版本，不改变公开页面；重复运行不会为相同内容再建候选稿。在后台确认预览后再由管理员发布。公开内容快照同时包含 `/public/copy/<page>`，因此仍须先导出快照再构建 Web，不能拿升级前的快照构建新代码。
+
 ## 日志和审计
 
 - 容器日志使用 `docker compose --env-file .env.docker logs api web caddy`；日志中不得输出密码、会话 token、授权凭证全文。

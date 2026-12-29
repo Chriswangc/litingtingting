@@ -14,7 +14,7 @@ const adminContentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://iili.io https://*.iili.io https://freeimage.host https://*.freeimage.host",
   "font-src 'self' data:",
-  "frame-src 'none'",
+  "frame-src 'self'",
   `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ""}${process.env.NODE_ENV === "production" ? "" : " ws: wss:"}`,
   "object-src 'none'",
   "base-uri 'self'",

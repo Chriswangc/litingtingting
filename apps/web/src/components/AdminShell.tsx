@@ -11,6 +11,7 @@ import {
   PictureOutlined,
   PictureFilled,
   SettingOutlined,
+  EditOutlined,
   TeamOutlined,
   UserOutlined,
 } from "@ant-design/icons";
@@ -25,6 +26,7 @@ const { Sider, Header, Content } = Layout;
 const menu = [
   { key: "/admin", icon: <AppstoreOutlined />, label: "工作台" },
   { key: "/admin/content", icon: <FileTextOutlined />, label: "内容与发布" },
+  { key: "/admin/copy", icon: <EditOutlined />, label: "页面文案" },
   { key: "/admin/timeline", icon: <HistoryOutlined />, label: "成长时间轴" },
   { key: "/admin/media", icon: <PictureOutlined />, label: "授权媒体库" },
   { key: "/admin/gallery", icon: <PictureFilled />, label: "影像收藏" },

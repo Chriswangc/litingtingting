@@ -5,34 +5,36 @@ import "./vinyl.css";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
-import { getSite } from "@/lib/api";
+import { getCopyPage, getSite } from "@/lib/api";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteChrome } from "@/components/SiteChrome";
 import { MotionEnter } from "@/components/MotionEnter";
 import { CacheRuntime } from "@/components/CacheRuntime";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-  ),
-  title: {
-    default: "李婷个人站 ｜ LI TING",
-    template: "%s · 李婷个人站",
-  },
-  description:
-    "围绕 SNH48 Team SII 成员李婷（听听）的成长、公演、舞台与应援档案。独立粉丝站，非官方。",
-  openGraph: {
-    type: "website",
-    locale: "zh_CN",
-    siteName: "李婷个人站 ｜ LI TING",
-    title: "李婷个人站 ｜ LI TING",
-    description: "听听的公演、舞台和成长档案，由粉丝整理。",
-    images: ["/share.jpg"],
-  },
-  twitter: { card: "summary_large_image" },
-  other: { "page-type": "service", "site-kind": "other" },
-  robots: { index: true, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = await getCopyPage("site");
+  return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+    ),
+    title: {
+      default: copy.metaTitle!,
+      template: "%s · 李婷个人站",
+    },
+    description: copy.metaDescription,
+    openGraph: {
+      type: "website",
+      locale: "zh_CN",
+      siteName: copy.metaTitle,
+      title: copy.shareTitle,
+      description: copy.shareDescription,
+      images: ["/share.jpg"],
+    },
+    twitter: { card: "summary_large_image" },
+    other: { "page-type": "service", "site-kind": "other" },
+    robots: { index: true, follow: true },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

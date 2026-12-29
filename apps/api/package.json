@@ -21,7 +21,8 @@
     "gallery:migrate": "tsx --env-file-if-exists=.env scripts/migrate-gallery.ts",
     "photo-depth:backfill": "tsx --env-file-if-exists=.env scripts/backfill-gallery-depths.ts",
     "photo-depth:portraits": "tsx scripts/generate-portrait-depths.ts",
-    "admin:create": "tsx --env-file-if-exists=.env src/create-admin.ts"
+    "admin:create": "tsx --env-file-if-exists=.env src/create-admin.ts",
+    "copy:seed-drafts": "tsx --env-file-if-exists=.env scripts/seed-copy-drafts.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

@@ -12,8 +12,15 @@ import { findMedia } from "@/lib/media";
 import { ticketMessage } from "@/lib/memorial";
 import { tracks, trackNumber } from "@/lib/tracks";
 import type { ReactNode } from "react";
+import type { Metadata } from "next";
+import { getCopyPage } from "@/lib/api";
 
 export const revalidate = 600;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getCopyPage("site");
+  return { title: { absolute: site.metaTitle! }, description: site.metaDescription };
+}
 
 function More({ href, children }: { href: string; children: ReactNode }) {
   return (
@@ -90,7 +97,7 @@ function Sleeve({ children }: { children: ReactNode }) {
 }
 
 export default async function HomePage() {
-  const home = await getHome();
+  const [home, copy] = await Promise.all([getHome(), getCopyPage("home")]);
   const profile = home.profile ? asRecord(home.profile.data) : {};
   const stage = home.stages[0];
   const performance = stage ? asRecord(stage.data) : {};
@@ -154,7 +161,7 @@ export default async function HomePage() {
                   </g>
                 </svg>
               </div>
-              <p className="hero__lead">听听，SNH48 二十三期生。</p>
+              <p className="hero__lead copy-lines" data-copy-slot="heroLead">{copy.heroLead}</p>
               <Link className="explore" href="/#profile">
                 <svg aria-hidden="true" viewBox="0 0 50 50">
                   <path
@@ -273,7 +280,7 @@ export default async function HomePage() {
               </article>
             );
           })}
-          {!home.timeline.length && <p>成长记录正在整理。</p>}
+          {!home.timeline.length && <p data-copy-slot="timelineEmpty" data-copy-optional>{copy.timelineEmpty}</p>}
         </div>
       </Chapter>
 
@@ -286,7 +293,7 @@ export default async function HomePage() {
               <Arrow />
             </Link>
           ))}
-          {!stage && <p>公演记录正在整理。</p>}
+          {!stage && <p data-copy-slot="stageEmpty" data-copy-optional>{copy.stageEmpty}</p>}
           <More href="/stages">全部舞台</More>
         </div>
         <figure className="art-plate">
@@ -303,7 +310,7 @@ export default async function HomePage() {
 
       <Chapter index={4} english="GALLERY">
         <div className="spread-copy">
-          {!photos.length && <p>演出返图、活动照和饭绘将在获得授权后收录。</p>}
+          {!photos.length && <p data-copy-slot="galleryEmpty" data-copy-optional>{copy.galleryEmpty}</p>}
           <More href="/gallery">打开图库</More>
         </div>
         <figure className="contact-sheet">
@@ -337,13 +344,7 @@ export default async function HomePage() {
             </Link>
           ))}
           {!home.videos.length && (
-            <p>
-              舞台直拍和切片瞬间正在整理。想找某场演出，可以先从
-              <Link className="m-link" href="/stages">
-                舞台直拍
-              </Link>
-              查起。
-            </p>
+            <p data-copy-slot="videoEmpty" data-copy-optional>{copy.videoEmpty}</p>
           )}
           <More href="/videos">浏览视频索引</More>
         </div>
@@ -392,7 +393,7 @@ export default async function HomePage() {
               </p>
             </>
           ) : (
-            <p>语录和出处正在整理。</p>
+            <p data-copy-slot="quoteEmpty" data-copy-optional>{copy.quoteEmpty}</p>
           )}
           <More href="/quotes">阅读更多记录</More>
         </div>
@@ -443,7 +444,7 @@ export default async function HomePage() {
               <p>{text(step.body)}</p>
             </article>
           ))}
-          {!steps.length && <p>新人指南正在整理。</p>}
+          {!steps.length && <p data-copy-slot="guideEmpty" data-copy-optional>{copy.guideEmpty}</p>}
         </div>
       </Chapter>
       <Chapter index={8} english="SUPPORT">
@@ -455,7 +456,7 @@ export default async function HomePage() {
               <Arrow />
             </Link>
           ))}
-          {!home.support.length && <p>暂无公开应援公告。</p>}
+          {!home.support.length && <p data-copy-slot="supportEmpty" data-copy-optional>{copy.supportEmpty}</p>}
           <More href="/support">查看全部公告</More>
         </div>
         <figure className="support-print" aria-hidden="true">

@@ -19,7 +19,8 @@
 	header {
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
+		# 后台由 Next 单独发送 DENY；公开页允许同源文案预览嵌入。
+		X-Frame-Options "SAMEORIGIN"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		-Server
 	}

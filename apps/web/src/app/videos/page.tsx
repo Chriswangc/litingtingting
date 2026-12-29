@@ -4,13 +4,13 @@ import {
   VideoMonthArchive,
   type MomentArchiveEntry,
 } from "@/components/VideoMonthArchive";
-import { getAllContent } from "@/lib/api";
+import { getAllContent, getCopyPage } from "@/lib/api";
 import { asRecord, text } from "@/lib/data";
 
-export const metadata: Metadata = {
-  title: "切片瞬间",
-  description: "按月份整理李婷的直播回放、切片与舞台片段。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = await getCopyPage("videos");
+  return { title: copy.metaTitle, description: copy.metaDescription };
+}
 export const revalidate = 600;
 
 async function allMoments(): Promise<MomentArchiveEntry[]> {
@@ -31,21 +31,16 @@ async function allMoments(): Promise<MomentArchiveEntry[]> {
 }
 
 export default async function VideosPage() {
-  const items = await allMoments();
+  const [items, copy] = await Promise.all([allMoments(), getCopyPage("videos")]);
   return (
     <>
       <PageIntro
         photo="midnight"
         index="05"
-        eyebrow="LIVE & MOMENTS / 切片瞬间"
-        title={
-          <>
-            直播落下以后，
-            <br />
-            片刻继续发光。
-          </>
-        }
-        lead="按月份归档直播回放、直播切片、舞台片段与创作。点击前不加载播放器，点击后才连接 B 站并保留原视频出处。"
+        eyebrow={copy.eyebrow!}
+        title={copy.title}
+        lead={copy.lead!}
+        copySlots={{ eyebrow: "eyebrow", title: "title", lead: "lead" }}
         accent="lemon"
       />
       <section className="listing section-pad">

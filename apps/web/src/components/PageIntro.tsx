@@ -10,6 +10,7 @@ export function PageIntro({
   accent,
   photo,
   aside,
+  copySlots,
 }: {
   index: string;
   eyebrow: string;
@@ -18,13 +19,14 @@ export function PageIntro({
   accent: "lemon" | "sky" | "silver";
   photo: PortraitName;
   aside?: ReactNode;
+  copySlots?: { eyebrow?: string; title?: string; lead?: string };
 }) {
   return (
     <section className={`hero page-intro page-intro--${accent}`} data-enter="">
       <div className="page-intro-copy">
-        <p className="eyebrow">{eyebrow}</p>
-        <h1>{title}</h1>
-        <p className="lead">{lead}</p>
+        <p className="eyebrow" data-copy-slot={copySlots?.eyebrow}>{eyebrow}</p>
+        <h1 className="copy-lines" data-copy-slot={copySlots?.title}>{title}</h1>
+        <p className="lead" data-copy-slot={copySlots?.lead}>{lead}</p>
         {aside}
       </div>
       <PhotoDepth className="intro-photo" enter>

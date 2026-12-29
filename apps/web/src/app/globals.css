@@ -3357,3 +3357,6 @@ main > .empty-state {
     transition-duration: 0s !important;
   }
 }
+.copy-lines {
+  white-space: pre-line;
+}

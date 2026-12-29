@@ -3,7 +3,7 @@ import { Portrait } from "@/components/Portrait";
 import type { Metadata } from "next";
 import Link from "@/components/AlbumLink";
 import { notFound } from "next/navigation";
-import { getItem, getPublishedSlugs } from "@/lib/api";
+import { getCopyPage, getItem, getPublishedSlugs } from "@/lib/api";
 import { asRecord, formatDate, list, text } from "@/lib/data";
 import { MediaImage } from "@/components/MediaImage";
 import { StageClips } from "@/components/StageClips";
@@ -19,6 +19,7 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  const copy = await getCopyPage("stage-detail");
   try {
     const { slug } = await params;
     const item = await getItem("stages", slug);
@@ -27,7 +28,7 @@ export async function generateMetadata({
       description: text(asRecord(item.data).summary).slice(0, 140),
     };
   } catch {
-    return { title: "舞台记录" };
+    return { title: copy.metaFallbackTitle };
   }
 }
 
@@ -53,6 +54,7 @@ export default async function StageDetailPage({
     notFound();
   }
   if (!item) notFound();
+  const copy = await getCopyPage("stage-detail");
   const data = asRecord(item.data);
   const sourceUrl = text(data.sourceUrl);
   return (
@@ -124,8 +126,10 @@ export default async function StageDetailPage({
       </section>
       <section className="detail-body section-pad">
         <div>
-          <p className="eyebrow">SETLIST / 曲目</p>
-          <h2>这一场唱了什么</h2>
+          <p className="eyebrow" data-copy-slot="setlistEyebrow">
+            {copy.setlistEyebrow}
+          </p>
+          <h2 data-copy-slot="setlistTitle">{copy.setlistTitle}</h2>
           {list(data.songs).length ? (
             <ol className="setlist">
               {list(data.songs).map((song, index) => (
@@ -136,11 +140,17 @@ export default async function StageDetailPage({
               ))}
             </ol>
           ) : (
-            <div className="inline-empty">曲目与站位等待有明确来源的补充。</div>
+            <div
+              className="inline-empty"
+              data-copy-slot="setlistEmpty"
+              data-copy-optional
+            >
+              {copy.setlistEmpty}
+            </div>
           )}
         </div>
         <aside className="source-card">
-          <span>资料依据</span>
+          <span data-copy-slot="sourceLabel">{copy.sourceLabel}</span>
           <p>{text(data.sourceNote, "公开舞台资料")}</p>
           <small>核对日期：{text(data.sourceCheckedAt)}</small>
           {!isBilibiliUrl(sourceUrl) && (
@@ -157,8 +167,10 @@ export default async function StageDetailPage({
       <section className="stage-gallery-return section-pad">
         <header className="section-header">
           <div>
-            <p className="eyebrow">STILLS / 返图</p>
-            <h2>现场留影</h2>
+            <p className="eyebrow" data-copy-slot="stillsEyebrow">
+              {copy.stillsEyebrow}
+            </p>
+            <h2 data-copy-slot="stillsTitle">{copy.stillsTitle}</h2>
           </div>
         </header>
         <div className="detail-media-grid">
@@ -169,7 +181,9 @@ export default async function StageDetailPage({
           ))}
           {!list(data.mediaIds).length && (
             <div className="empty-state empty-state--cat">
-              <span>噜噜说：这里还在等授权照片。</span>
+              <span data-copy-slot="stillsEmpty" data-copy-optional>
+                {copy.stillsEmpty}
+              </span>
             </div>
           )}
         </div>

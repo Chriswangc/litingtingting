@@ -5,6 +5,7 @@ import { memorialPath } from "@/lib/memorial";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { Analytics } from "./Analytics";
+import { CopyPreviewBridge } from "./CopyPreviewBridge";
 
 export function SiteChrome({
   children,
@@ -71,6 +72,7 @@ export function SiteChrome({
     <TransitionProvider>
       {children}
       {pathname !== memorialPath && footer}
+      <CopyPreviewBridge />
       <Analytics />
     </TransitionProvider>
   );

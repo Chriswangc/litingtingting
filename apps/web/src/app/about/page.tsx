@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
-import { getList } from "@/lib/api";
+import { getCopyPage, getList } from "@/lib/api";
 import { asRecord, formatDate, list, number, text } from "@/lib/data";
 import { Portrait } from "@/components/Portrait";
 import { MediaImage } from "@/components/MediaImage";
 import { PageIntro } from "@/components/PageIntro";
 
-export const metadata: Metadata = {
-  title: "人物档案",
-  description:
-    "认识 SNH48 Team SII 成员李婷（听听）：基础资料、成长坐标与舞台方向。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = await getCopyPage("about");
+  return { title: copy.metaTitle, description: copy.metaDescription };
+}
 
 export const revalidate = 600;
 
 export default async function AboutPage() {
-  const { items } = await getList("profile");
+  const [{ items }, copy] = await Promise.all([
+    getList("profile"),
+    getCopyPage("about"),
+  ]);
   const profile = items[0];
   const data = profile ? asRecord(profile.data) : {};
   return (
@@ -22,19 +24,16 @@ export default async function AboutPage() {
       <PageIntro
         photo="rose"
         index="01"
-        eyebrow="ABOUT TING / 人物档案"
-        title={
-          <>
-            听听，
-            <br />
-            把喜欢跳成光。
-          </>
-        }
-        lead="2004 年出生的水瓶座女孩，来自江西上饶。从 SNH48 二十三期生到 Team SII，她把“擅长跳舞”写进每一次自我介绍。"
+        eyebrow={copy.eyebrow!}
+        title={copy.title}
+        lead={copy.lead!}
+        copySlots={{ eyebrow: "eyebrow", title: "title", lead: "lead" }}
         accent="lemon"
       />
       {!profile ? (
-        <div className="empty-state">人物档案正在整理。</div>
+        <div className="empty-state" data-copy-slot="empty" data-copy-optional>
+          {copy.empty}
+        </div>
       ) : (
         <>
           <section className="about-spread section-pad">
@@ -74,34 +73,43 @@ export default async function AboutPage() {
             <article className="identity-date identity-date--debut">
               <span>01 / DEBUT</span>
               <strong>{text(data.debutDate).slice(5).replace("-", ".")}</strong>
-              <h2>
-                二十三期生
-                <br />
-                正式出道
+              <h2 className="copy-lines" data-copy-slot="debutTitle">
+                {copy.debutTitle}
               </h2>
-              <p>2025 年。名字从这一天开始被更多人记住。</p>
+              <p data-copy-slot="debutBody">{copy.debutBody}</p>
             </article>
             <article className="identity-date identity-date--promotion">
               <span>02 / TEAM SII</span>
               <strong>
                 {text(data.promotedDate).slice(5).replace("-", ".")}
               </strong>
-              <h2>
-                升格加入
-                <br />
-                Team SII
+              <h2 className="copy-lines" data-copy-slot="promotionTitle">
+                {copy.promotionTitle}
               </h2>
-              <p>生日与升格重合，成长有了新的队伍坐标。</p>
+              <p data-copy-slot="promotionBody">{copy.promotionBody}</p>
             </article>
             <div className="identity-photo">
               <Portrait
                 name="microphone"
                 sizes="(max-width: 680px) 64vw, 280px"
               />
-              <p>
-                “菜园里新长出来的一颗星。”
-                <small>—— 本站视觉寄语，非成员语录</small>
-              </p>
+              {(copy.visualQuote || copy.visualQuoteCredit) && (
+                <p data-copy-optional-group>
+                  {copy.visualQuote && (
+                    <span data-copy-slot="visualQuote" data-copy-optional>
+                      {copy.visualQuote}
+                    </span>
+                  )}
+                  {copy.visualQuoteCredit && (
+                    <small
+                      data-copy-slot="visualQuoteCredit"
+                      data-copy-optional
+                    >
+                      {copy.visualQuoteCredit}
+                    </small>
+                  )}
+                </p>
+              )}
             </div>
           </section>
           <section className="source-note section-pad">

@@ -71,7 +71,8 @@ function AccountList({
           </div>
           {!fields.length && (
             <div className="support-admin-empty">
-              还没有账号。添加后会按平台校验网址或 QQ 群号，保存后可立即在前台查看。
+              还没有账号。添加后会按平台校验网址或 QQ
+              群号，保存后可立即在前台查看。
             </div>
           )}
           {fields.map((field, index) => (
@@ -282,62 +283,24 @@ export function SupportCenterSettings({
       <Alert
         type="info"
         showIcon
-        title="保存后公开页面立即读取新配置"
-        description="这里维护常驻的页面文案、安全提示和两组媒体矩阵。公告与活动请在「内容与发布」中创建，使用「应援公告」或「活动公告」类型，并走提交、发布流程。"
+        title="这里维护公开账号与按钮文字"
+        description="首屏标题、导语、分组标题和说明已纳入「页面文案」，可预览、提交并恢复版本。账号保存后会请求刷新公开页；公告与活动仍在「内容与发布」维护。"
         className="admin-alert"
       />
       <Form
         form={form}
         layout="vertical"
         initialValues={initialValue}
-        onFinish={(values) => save.mutate(values)}
+        onFinish={(values) => save.mutate({ ...initialValue, ...values })}
       >
         <div className="support-admin-copy">
-          <div className="admin-form-row">
-            <Form.Item
-              name="eyebrow"
-              label="页面眉题"
-              rules={[{ required: true, message: "填写页面眉题" }]}
-            >
-              <Input />
-            </Form.Item>
-            <Form.Item
-              name="title"
-              label="页面主标题"
-              rules={[{ required: true, message: "填写页面主标题" }]}
-            >
-              <Input />
-            </Form.Item>
-          </div>
           <Form.Item
-            name="lead"
-            label="页面导语"
-            rules={[
-              { required: true, message: "填写页面导语" },
-              { min: 12, message: "导语至少 12 个字" },
-            ]}
+            name="primaryActionLabel"
+            label="首屏主按钮文字"
+            rules={[{ required: true, message: "填写主按钮文字" }]}
           >
-            <Input.TextArea rows={3} />
+            <Input maxLength={24} />
           </Form.Item>
-          <Form.Item
-            name="notice"
-            label="安全提示"
-            rules={[
-              { required: true, message: "填写安全提示" },
-              { min: 12, message: "安全提示至少 12 个字" },
-            ]}
-          >
-            <Input.TextArea rows={2} />
-          </Form.Item>
-          <div className="admin-form-row">
-            <Form.Item
-              name="primaryActionLabel"
-              label="首屏主按钮文字"
-              rules={[{ required: true, message: "填写主按钮文字" }]}
-            >
-              <Input maxLength={24} />
-            </Form.Item>
-          </div>
         </div>
 
         {groupMeta.map((group, groupIndex) => (
@@ -349,36 +312,21 @@ export function SupportCenterSettings({
                 <small>固定分组，名称和说明可修改，账号可排序或停用。</small>
               </div>
             </div>
-            <div className="admin-form-row">
-              <Form.Item
-                name={["groups", groupIndex, "title"]}
-                label="分组标题"
-                rules={[{ required: true, message: "填写分组标题" }]}
-              >
-                <Input />
-              </Form.Item>
-              <Form.Item
-                name={["groups", groupIndex, "description"]}
-                label="分组说明"
-                rules={[{ required: true, message: "填写分组说明" }]}
-              >
-                <Input />
-              </Form.Item>
-              <Form.Item
-                name={["groups", groupIndex, "id"]}
-                hidden
-                rules={[{ required: true }]}
-              >
-                <Input />
-              </Form.Item>
-            </div>
+            <Form.Item
+              name={["groups", groupIndex, "id"]}
+              hidden
+              rules={[{ required: true }]}
+            >
+              <Input />
+            </Form.Item>
             <AccountList groupIndex={groupIndex} groupTitle={group.label} />
           </div>
         ))}
 
         <div className="support-admin-save">
           <span>
-            保存时会检查两组结构、网页协议、QQ 群号和必填字段；发布后可立即在前台生效。
+            保存时会检查两组结构、网页协议、QQ
+            群号和必填字段；发布后可立即在前台生效。
           </span>
           <Button
             type="primary"

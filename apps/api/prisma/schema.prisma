@@ -69,6 +69,13 @@ enum PhotoDepthStatus {
   FAILED
 }
 
+enum CopyRevisionStatus {
+  DRAFT
+  SUBMITTED
+  PUBLISHED
+  SUPERSEDED
+}
+
 model User {
   id                   String                   @id @default(uuid()) @db.Uuid
   email                String?                  @unique
@@ -91,17 +98,18 @@ model User {
   galleryUploads       GalleryUploadJob[]
   auditLogs            AuditLog[]
   settingChanges       SiteSetting[]
+  copyRevisions        CopyRevision[]
 }
 
 model QqIdentity {
-  id                  String               @id @default(uuid()) @db.Uuid
-  appId               String
-  openId              String
-  userId              String?              @unique @db.Uuid
-  user                User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
-  application         AccessApplication?
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
+  id          String             @id @default(uuid()) @db.Uuid
+  appId       String
+  openId      String
+  userId      String?            @unique @db.Uuid
+  user        User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  application AccessApplication?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   @@unique([appId, openId])
 }
@@ -336,6 +344,40 @@ model SiteSetting {
   updatedById String   @db.Uuid
   updatedBy   User     @relation(fields: [updatedById], references: [id])
   updatedAt   DateTime @updatedAt
+}
+
+model CopyPage {
+  id                  String         @id @default(uuid()) @db.Uuid
+  page                String         @unique
+  activeDraftId       String?        @unique @db.Uuid
+  publishedRevisionId String?        @unique @db.Uuid
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  activeDraft         CopyRevision?  @relation("CopyPageActiveDraft", fields: [activeDraftId], references: [id], onDelete: SetNull)
+  publishedRevision   CopyRevision?  @relation("CopyPagePublishedRevision", fields: [publishedRevisionId], references: [id], onDelete: SetNull)
+  revisions           CopyRevision[] @relation("CopyPageRevisions")
+}
+
+model CopyRevision {
+  id           String             @id @default(uuid()) @db.Uuid
+  pageId       String             @db.Uuid
+  page         CopyPage           @relation("CopyPageRevisions", fields: [pageId], references: [id], onDelete: Cascade)
+  version      Int
+  lockVersion  Int                @default(1)
+  values       Json
+  status       CopyRevisionStatus @default(DRAFT)
+  createdById  String?            @db.Uuid
+  createdBy    User?              @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  submittedAt  DateTime?
+  publishedAt  DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  activeFor    CopyPage?          @relation("CopyPageActiveDraft")
+  publishedFor CopyPage?          @relation("CopyPagePublishedRevision")
+
+  @@unique([pageId, version])
+  @@index([pageId, status])
+  @@index([createdById])
 }
 
 model AuditLog {

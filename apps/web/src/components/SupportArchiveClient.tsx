@@ -16,8 +16,10 @@ export type SupportArchiveEntry = {
 
 export function SupportArchiveClient({
   items,
+  emptyText,
 }: {
   items: SupportArchiveEntry[];
+  emptyText: string;
 }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const kinds = [...new Set(items.map((item) => item.kind))];
@@ -49,7 +51,7 @@ export function SupportArchiveClient({
       />
       <div className="support-list">
         {!visible.length && (
-          <div className="empty-state">目前没有可显示的应援记录。</div>
+          <div className="empty-state" data-copy-slot="archiveEmpty" data-copy-optional>{emptyText}</div>
         )}
         {visible.map((entry, index) => (
           <Link

@@ -4,13 +4,13 @@ import {
   StageArchive,
   type StageArchiveEntry,
 } from "@/components/StageArchive";
-import { getAllContent } from "@/lib/api";
+import { getAllContent, getCopyPage } from "@/lib/api";
 import { asRecord, list, text } from "@/lib/data";
 
-export const metadata: Metadata = {
-  title: "公演与舞台",
-  description: "按公演、歌曲和 Unit 整理李婷（听听）的 SNH48 舞台直拍记录。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = await getCopyPage("stages");
+  return { title: copy.metaTitle, description: copy.metaDescription };
+}
 export const revalidate = 600;
 
 async function allStageEntries(): Promise<StageArchiveEntry[]> {
@@ -32,21 +32,16 @@ async function allStageEntries(): Promise<StageArchiveEntry[]> {
 }
 
 export default async function StagesPage() {
-  const items = await allStageEntries();
+  const [items, copy] = await Promise.all([allStageEntries(), getCopyPage("stages")]);
   return (
     <>
       <PageIntro
         photo="solo"
         index="03"
-        eyebrow="ON STAGE / 公演与舞台"
-        title={
-          <>
-            灯亮之后，
-            <br />
-            让站位说话。
-          </>
-        }
-        lead="公演不是一张海报，而是曲目、Unit、站位与日期共同组成的现场坐标。这里持续收录有来源的舞台记录。"
+        eyebrow={copy.eyebrow!}
+        title={copy.title}
+        lead={copy.lead!}
+        copySlots={{ eyebrow: "eyebrow", title: "title", lead: "lead" }}
         accent="sky"
       />
       <section className="listing section-pad">

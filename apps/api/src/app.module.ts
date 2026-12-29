@@ -23,6 +23,8 @@ import { AccountController } from "./auth/account.controller.js";
 import { AccountService } from "./auth/account.service.js";
 import { OwnerUsersController } from "./auth/owner-users.controller.js";
 import { OwnerUsersService } from "./auth/owner-users.service.js";
+import { CopyService } from "./copy/copy.service.js";
+import { CopyAdminController } from "./copy/copy-admin.controller.js";
 
 @Module({
   imports: [
@@ -40,6 +42,7 @@ import { OwnerUsersService } from "./auth/owner-users.service.js";
     OwnerUsersController,
     AdminController,
     GalleryAdminController,
+    CopyAdminController,
   ],
   providers: [
     PrismaService,
@@ -54,6 +57,7 @@ import { OwnerUsersService } from "./auth/owner-users.service.js";
     PhotoDepthService,
     ContentService,
     GalleryService,
+    CopyService,
     { provide: GalleryImageHost, useClass: FreeimageHost },
   ],
 })

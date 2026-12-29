@@ -12,7 +12,7 @@ export type QuoteArchiveEntry = {
   tags: string[];
 };
 
-export function QuoteArchiveClient({ items }: { items: QuoteArchiveEntry[] }) {
+export function QuoteArchiveClient({ items, emptyText }: { items: QuoteArchiveEntry[]; emptyText: string }) {
   const [filters, setFilters] = useState<Record<string, string>>({});
   const years = [...new Set(items.map((item) => item.date.slice(0, 4)))].sort(
     (left, right) => right.localeCompare(left),
@@ -61,7 +61,7 @@ export function QuoteArchiveClient({ items }: { items: QuoteArchiveEntry[] }) {
           </figure>
         ))}
         {!visible.length && (
-          <div className="empty-state">当前筛选下还没有记录。</div>
+          <div className="empty-state" data-copy-slot="empty" data-copy-optional>{emptyText}</div>
         )}
       </div>
     </>

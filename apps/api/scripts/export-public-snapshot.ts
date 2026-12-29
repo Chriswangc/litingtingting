@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { copyPageIds } from "@liting/contracts";
 
 const apiBase = (
   process.env.PUBLIC_API_URL ||
@@ -34,6 +35,7 @@ async function main() {
     "/public/support-center",
     "/public/timeline/chronology",
     "/public/sitemap",
+    ...copyPageIds.map((page) => `/public/copy/${page}`),
   ];
   await Promise.all(
     direct.map(async (pathname) => {

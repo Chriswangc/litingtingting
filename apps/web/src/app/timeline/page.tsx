@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
-import { getTimelineChronology } from "@/lib/api";
+import { getCopyPage, getTimelineChronology } from "@/lib/api";
 import { PageIntro } from "@/components/PageIntro";
 import { TimelineChronicle } from "@/components/TimelineChronicle";
 
 export const revalidate = 600;
 
-export const metadata: Metadata = {
-  title: "成长时间轴",
-  description:
-    "李婷从二十三期生出道、舞台历练到年度青春盛典、Team SII 十三周年公演的成长时间轴。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = await getCopyPage("timeline");
+  return { title: copy.metaTitle, description: copy.metaDescription };
+}
 
 function rangeLabel(range: { from: string; to: string } | null) {
   if (!range) return "记录整理中";
@@ -19,7 +18,7 @@ function rangeLabel(range: { from: string; to: string } | null) {
 }
 
 export default async function TimelinePage() {
-  const timeline = await getTimelineChronology();
+  const [timeline, copy] = await Promise.all([getTimelineChronology(), getCopyPage("timeline")]);
   const credits = [
     ...new Set(
       timeline.items.flatMap((event) =>
@@ -32,15 +31,10 @@ export default async function TimelinePage() {
       <PageIntro
         photo="skirt"
         index="02"
-        eyebrow="TIMELINE / 成长时间轴"
-        title={
-          <>
-            每一步，
-            <br />
-            都有日期。
-          </>
-        }
-        lead="从第一次公开亮相到如今，沿着日期重走每一段成长。这里收录全部已发布的时间节点。"
+        eyebrow={copy.eyebrow!}
+        title={copy.title}
+        lead={copy.lead!}
+        copySlots={{ eyebrow: "eyebrow", title: "title", lead: "lead" }}
         accent="sky"
         aside={
           <div className="timeline-intro-nav">
@@ -66,8 +60,8 @@ export default async function TimelinePage() {
       >
         <div className="wrap">
           <header className="timeline-archive__head">
-            <p>完整时间轴</p>
-            <h2 id="timeline-archive-title">从最早的一步，读到现在。</h2>
+            <p data-copy-slot="archiveEyebrow">{copy.archiveEyebrow}</p>
+            <h2 id="timeline-archive-title" data-copy-slot="archiveTitle">{copy.archiveTitle}</h2>
           </header>
           {timeline.items.length > 0 ? (
             <>
@@ -80,8 +74,8 @@ export default async function TimelinePage() {
             </>
           ) : (
             <div className="timeline-empty">
-              <strong>时间轴正在整理</strong>
-              <p>这里会按日期收录每一次公开亮相、舞台与成长节点。</p>
+              <strong data-copy-slot="emptyTitle">{copy.emptyTitle}</strong>
+              <p data-copy-slot="emptyBody">{copy.emptyBody}</p>
             </div>
           )}
         </div>

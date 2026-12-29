@@ -9,6 +9,11 @@ import type {
 } from "./types";
 import { demoHome, demoSupportCenter } from "./demo";
 import { readFileSync } from "node:fs";
+import {
+  defaultCopyValues,
+  type CopyPageId,
+  type CopyValues,
+} from "@liting/contracts";
 
 const API = process.env.API_INTERNAL_URL || "http://localhost:3001";
 const snapshotPath = process.env.PUBLIC_CONTENT_SNAPSHOT;
@@ -45,6 +50,31 @@ async function get<T>(path: string, fallback?: T): Promise<T> {
 }
 
 export const getSite = () => get<SiteData>("/public/site", demoHome.site);
+export async function getCopyPage(page: CopyPageId): Promise<CopyValues> {
+  const path = `/public/copy/${page}`;
+  const frozen = snapshotValue(path);
+  if (frozen !== undefined) return frozen as CopyValues;
+  if (snapshotPath) throw new Error(`公开发布快照缺少响应：${path}`);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API}/api/v1${path}`, {
+      next: { revalidate: 600, tags: ["public-content"] },
+      signal: AbortSignal.timeout(2500),
+    });
+  } catch (error) {
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      return defaultCopyValues(page);
+    }
+    throw error;
+  }
+  // First deployment: the new Web can build before the API exposes copy routes.
+  // Once the route exists, failures must keep the last successfully rendered
+  // published page instead of regenerating it with the legacy defaults.
+  if (response.status === 404) return defaultCopyValues(page);
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return (await response.json()) as CopyValues;
+}
 export const getHome = () => get<HomeData>("/public/home", demoHome);
 export const getSupportCenter = () =>
   get<SupportCenterData>("/public/support-center", demoSupportCenter);

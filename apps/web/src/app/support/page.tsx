@@ -4,20 +4,20 @@ import {
   SupportArchiveClient,
   type SupportArchiveEntry,
 } from "@/components/SupportArchiveClient";
-import { getAllContent, getSupportCenter } from "@/lib/api";
+import { getAllContent, getCopyPage, getSupportCenter } from "@/lib/api";
 import { asRecord, text } from "@/lib/data";
 
-export const metadata: Metadata = {
-  title: "应援中心与公开账号",
-  description:
-    "核对应援会与李婷的公开媒体账号，并查看有来源的公告、活动与应援档案。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const copy = await getCopyPage("support");
+  return { title: copy.metaTitle, description: copy.metaDescription };
+}
 export const revalidate = 600;
 
 export default async function SupportPage() {
-  const [entries, supportCenter] = await Promise.all([
+  const [entries, supportCenter, copy] = await Promise.all([
     getAllContent("support"),
     getSupportCenter(),
+    getCopyPage("support"),
   ]);
   const items: SupportArchiveEntry[] = entries.map((entry) => {
     const data = asRecord(entry.data);
@@ -41,9 +41,13 @@ export default async function SupportPage() {
       <section className="support-center-hero" data-enter="">
         <div className="support-center-hero__main">
           <div className="support-center-hero__copy">
-            <p className="eyebrow">SUPPORT CENTER / {supportCenter.eyebrow}</p>
-            <h1>{supportCenter.title}</h1>
-            <p className="support-center-hero__lead">{supportCenter.lead}</p>
+            <p className="eyebrow" data-copy-slot="heroEyebrow">
+              {copy.heroEyebrow}
+            </p>
+            <h1 data-copy-slot="heroTitle">{copy.heroTitle}</h1>
+            <p className="support-center-hero__lead" data-copy-slot="heroLead">
+              {copy.heroLead}
+            </p>
             <div className="support-center-hero__actions">
               <a className="btn btn--primary" href="#media-matrix">
                 {supportCenter.primaryActionLabel}
@@ -65,21 +69,45 @@ export default async function SupportPage() {
       >
         <div className="section-header support-section-head">
           <div>
-            <p className="eyebrow">MEDIA MATRIX / 媒体入口</p>
-            <h2 id="media-matrix-title">媒体矩阵</h2>
+            <p className="eyebrow" data-copy-slot="matrixEyebrow">
+              {copy.matrixEyebrow}
+            </p>
+            <h2 id="media-matrix-title" data-copy-slot="matrixTitle">
+              {copy.matrixTitle}
+            </h2>
           </div>
-          <p>
-            QQ 群号可直接复制，其他入口会打开对应平台主页。一号入口单独标记，打开后请再次核对账号名。
-          </p>
+          <p data-copy-slot="matrixLead">{copy.matrixLead}</p>
         </div>
         <div className="matrix-groups">
           {groups.map((group, groupIndex) => (
-            <article className="matrix-group" data-group={group.id} key={group.id}>
+            <article
+              className="matrix-group"
+              data-group={group.id}
+              key={group.id}
+            >
               <header className="matrix-group__head">
                 <span>{String(groupIndex + 1).padStart(2, "0")}</span>
                 <div>
-                  <h3>{group.title}</h3>
-                  <p>{group.description}</p>
+                  <h3
+                    data-copy-slot={
+                      group.id === "fanclub" ? "fanclubTitle" : "idolTitle"
+                    }
+                  >
+                    {group.id === "fanclub"
+                      ? copy.fanclubTitle
+                      : copy.idolTitle}
+                  </h3>
+                  <p
+                    data-copy-slot={
+                      group.id === "fanclub"
+                        ? "fanclubDescription"
+                        : "idolDescription"
+                    }
+                  >
+                    {group.id === "fanclub"
+                      ? copy.fanclubDescription
+                      : copy.idolDescription}
+                  </p>
                 </div>
                 <b>
                   {group.accounts.length
@@ -95,10 +123,10 @@ export default async function SupportPage() {
                 </div>
               ) : (
                 <div className="matrix-empty">
-                  <span>入口核对中</span>
-                  <p>
-                    该组公开账号尚未完成核对。平台、账号名和目标链接确认后，会在这里列出。
-                  </p>
+                  <span data-copy-slot="groupEmptyTitle">
+                    {copy.groupEmptyTitle}
+                  </span>
+                  <p data-copy-slot="groupEmptyBody">{copy.groupEmptyBody}</p>
                 </div>
               )}
             </article>
@@ -113,14 +141,16 @@ export default async function SupportPage() {
       >
         <div className="section-header support-section-head">
           <div>
-            <p className="eyebrow">NOTICES & EVENTS / 公告档案</p>
-            <h2 id="support-archive-title">公告与活动</h2>
+            <p className="eyebrow" data-copy-slot="archiveEyebrow">
+              {copy.archiveEyebrow}
+            </p>
+            <h2 id="support-archive-title" data-copy-slot="archiveTitle">
+              {copy.archiveTitle}
+            </h2>
           </div>
-          <p>
-            这里保存已公开发布的应援公告、活动说明与完成记录。参与前请回到原公告核对。
-          </p>
+          <p data-copy-slot="archiveLead">{copy.archiveLead}</p>
         </div>
-        <SupportArchiveClient items={items} />
+        <SupportArchiveClient items={items} emptyText={copy.archiveEmpty!} />
       </section>
     </>
   );
