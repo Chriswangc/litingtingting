@@ -11,6 +11,7 @@
     "build": "pnpm --filter @liting/contracts build && pnpm --filter @liting/api build && pnpm --filter @liting/web build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @liting/contracts test && pnpm --filter @liting/api test",
+    "release:verify": "node scripts/verify-web-release.mjs",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @liting/api db:generate",
     "db:migrate": "pnpm --filter @liting/api db:migrate",

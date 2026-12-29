@@ -98,6 +98,31 @@ curl -sI https://example.com/videos
 - 数据库或内容 schema 变更必须新增迁移，不修改已经部署的历史迁移。
 - 发布前在副本数据库恢复最新备份并试跑迁移与 `pnpm build`。
 
+### Web 静态资源发版门禁
+
+Next standalone 进程只从运行目录内的 `apps/web/.next/standalone/apps/web/.next/static` 和 `apps/web/.next/standalone/apps/web/public` 提供资源。手工发版把 `.next` 复制成不完整目录时，HTML 已经是新版，但 Chunk、CSS、插画和动效仍会 404。发版必须把这两组文件与 standalone 视为同一个原子构建，并依次通过两道门禁：
+
+```bash
+# 切换前：逐文件比较构建产物与 standalone 运行副本的路径和 SHA-256。
+pnpm release:verify --files-only --web-root /www/wwwroot/liting.aiting.fan/apps/web
+
+# 重启并重载反代后：检查真实页面、HTML 引用的全部资源、固定公开资源、状态码与 MIME。
+pnpm release:verify --base https://liting.aiting.fan
+```
+
+第一道门禁会拒绝缺失的 `static/public` 文件、内容不一致和多余文件；第二道会拒绝 404、空响应、把 CSS/JS 返回成 `text/plain` 或 `text/html`。脚本非零退出时不得宣布发版成功。PM2 场景必须停止切流并恢复上一份完整 `.next`，Docker 场景应使用保持不健康的新容器不接流。
+
+新版本应先在独立目录完成解包、资源复制和第一道检查，再切换并重启；不能在已经切换页面后逐项补文件。保留上一份可运行的完整 `.next`，直到第二道门禁通过。
+
+PM2 主机使用安装脚本完成上述顺序：
+
+```bash
+PATH=/www/server/nodejs/v22.22.0/bin:$PATH \
+  scripts/install-web-release.sh <web-artifact.tar.gz> <release-id> https://liting.aiting.fan
+```
+
+脚本先在独立目录补齐 standalone 的 `static/public` 并执行文件门禁，失败时线上目录完全不动；切换并重启后如果 HTTP 门禁失败，会自动换回上一份 `.next` 并重启旧版。只有两道门禁都通过，旧版才会移入 `backups/release-web-<id>`。
+
 ## 页面文案
 
 后台“页面文案”使用独立的 `CopyPage` 与 `CopyRevision` 表。迁移只建立结构和权限，不会替换现网文字；没有已发布记录的页面继续读取程序中登记的现网原文。
