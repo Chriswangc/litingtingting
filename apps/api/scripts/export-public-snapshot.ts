@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { copyPageIds } from "@liting/contracts";
+import { copyPageIds, defaultCopyValues } from "@liting/contracts";
 
 const apiBase = (
   process.env.PUBLIC_API_URL ||
@@ -35,11 +35,29 @@ async function main() {
     "/public/support-center",
     "/public/timeline/chronology",
     "/public/sitemap",
-    ...copyPageIds.map((page) => `/public/copy/${page}`),
   ];
   await Promise.all(
     direct.map(async (pathname) => {
       snapshot[pathname] = await getJson(pathname);
+    }),
+  );
+  await Promise.all(
+    copyPageIds.map(async (page) => {
+      const pathname = `/public/copy/${page}`;
+      try {
+        snapshot[pathname] = await getJson(pathname);
+      } catch (error) {
+        // A Web upgrade can export its build snapshot while the previous API
+        // is still serving. Copy defaults are the correct unpublished state.
+        if (
+          error instanceof Error &&
+          /返回 HTTP (?:400|404)/.test(error.message)
+        ) {
+          snapshot[pathname] = defaultCopyValues(page);
+          return;
+        }
+        throw error;
+      }
     }),
   );
 
