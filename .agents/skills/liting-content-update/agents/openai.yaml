@@ -1,0 +1,4 @@
+interface:
+  display_name: "李婷站内容更新"
+  short_description: "同步李婷站 B 站舞台、直播回放，并录入或管理手工切片"
+  default_prompt: "更新李婷站的公演舞台和直播切片，先试运行并在授权范围内完成线上核验。"

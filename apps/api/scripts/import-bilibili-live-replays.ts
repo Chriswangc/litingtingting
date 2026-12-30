@@ -3,9 +3,14 @@ import {
   bilibiliSourcesSchema,
   normalizeBilibiliPlayerUrl,
   parseContentData,
+  type ContentDataMap,
   type VideoSourceConfig,
 } from "@liting/contracts";
-import { isDeepStrictEqual } from "node:util";
+import {
+  assertAutoCreateLimit,
+  classifyManagedSync,
+  type ManagedSyncSnapshot,
+} from "../src/content/bilibili-managed.js";
 import { fetchBilibiliJson } from "./bilibili-http.js";
 
 const prisma = new PrismaClient();
@@ -26,6 +31,15 @@ type VideoDetail = {
   pubdate: number;
   owner: { name: string };
   pages: Array<{ cid: number; page: number }>;
+};
+
+type ReplayCandidate = {
+  archive: LiveArchive;
+  slug: string;
+  title: string;
+  data: ContentDataMap["VIDEO"];
+  tags: string[];
+  note: string;
 };
 
 const sleep = (milliseconds: number) =>
@@ -215,6 +229,7 @@ function displayTitle(rawTitle: string, month: string) {
 
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
+  const allowOverLimit = process.argv.includes("--allow-over-limit");
   const setting = await prisma.siteSetting.findUnique({
     where: { key: "bilibiliSources" },
   });
@@ -238,8 +253,9 @@ async function main() {
   const archives = await collectArchives(sources);
   const details = await fetchDetails(archives);
   const checkedAt = shanghaiDate(Math.floor(Date.now() / 1000));
-  const counts = { validated: 0, created: 0, updated: 0, unchanged: 0 };
+  const counts = { created: 0, updated: 0, unchanged: 0, protected: 0 };
   const monthCounts: Record<string, number> = {};
+  const candidates: ReplayCandidate[] = [];
 
   for (const [index, archive] of archives.entries()) {
     const detail = details[index]!;
@@ -284,36 +300,148 @@ async function main() {
       sourceNote: `通过哔哩哔哩公开合集「${archive.sourceTitle}」与视频详情接口核对后导入。`,
     });
     monthCounts[archive.month] = (monthCounts[archive.month] || 0) + 1;
+    const tags = [...new Set(data.tags)];
+    candidates.push({
+      archive,
+      slug,
+      title,
+      data,
+      tags,
+      note: `同步哔哩哔哩直播回放 ${archive.month}`,
+    });
+  }
 
-    if (dryRun) {
-      counts.validated += 1;
+  const existingEntries = await prisma.contentEntry.findMany({
+    where: { type: "VIDEO", slug: { in: candidates.map((item) => item.slug) } },
+    include: { revisions: { orderBy: { version: "desc" }, take: 1 } },
+  });
+  const existingBySlug = new Map(
+    existingEntries.map((entry) => [entry.slug, entry]),
+  );
+  const planned = candidates.map((candidate) => {
+    const existing = existingBySlug.get(candidate.slug);
+    const snapshot: ManagedSyncSnapshot = existing
+      ? {
+          archivedAt: existing.archivedAt,
+          publishedRevisionId: existing.publishedRevisionId,
+          latestData: existing.revisions[0]?.data ?? null,
+        }
+      : null;
+    return {
+      candidate,
+      action: classifyManagedSync(snapshot, candidate.data),
+      protectedReason:
+        existing?.archivedAt !== null && existing?.archivedAt !== undefined
+          ? "已归档"
+          : existing && existing.publishedRevisionId === null
+            ? "已下线"
+            : null,
+    };
+  });
+
+  if (dryRun) {
+    const labels = {
+      create: "NEW",
+      update: "UPDATE",
+      unchanged: "UNCHANGED",
+      protected: "PROTECTED",
+    } as const;
+    for (const [index, item] of planned.entries()) {
+      const { candidate, action } = item;
+      if (action === "create") counts.created += 1;
+      if (action === "update") counts.updated += 1;
+      if (action === "unchanged") counts.unchanged += 1;
+      if (action === "protected") counts.protected += 1;
       console.log(
-        `${String(index + 1).padStart(3, "0")} | ${archive.month} | ${date} | ${title} | ${archive.bvid}`,
+        `${String(index + 1).padStart(3, "0")} | ${labels[action]} | ${candidate.data.month ?? ""} | ${candidate.data.date} | ${candidate.title} | ${candidate.archive.bvid}`,
+      );
+    }
+    console.log(
+      `试运行通过：${planned.length} 条直播回放；将新增 ${counts.created}，更新 ${counts.updated}，未变化 ${counts.unchanged}，受保护跳过 ${counts.protected}；月份分布 ${JSON.stringify(monthCounts)}。`,
+    );
+    if (counts.created > 0) {
+      console.log(`新增数量：${counts.created}（每轮自动发布上限 20 条）`);
+    }
+    return;
+  }
+
+  assertAutoCreateLimit(
+    planned.filter((item) => item.action === "create").length,
+    allowOverLimit,
+  );
+
+  for (const item of planned) {
+    const candidate = item.candidate;
+    if (item.action === "protected") {
+      counts.protected += 1;
+      console.log(
+        `受保护跳过：${candidate.archive.bvid} | ${item.protectedReason ?? "受保护"} | ${candidate.title}`,
       );
       continue;
     }
-    const tags = [...new Set(data.tags)];
-    const outcome = await prisma.$transaction(async (transaction) => {
-      const existing = await transaction.contentEntry.findUnique({
-        where: { type_slug: { type: "VIDEO", slug } },
-        include: { revisions: { orderBy: { version: "desc" }, take: 1 } },
-      });
-      if (
-        existing?.revisions[0] &&
-        isDeepStrictEqual(existing.revisions[0].data, data)
-      ) {
-        return "unchanged" as const;
-      }
-      if (!existing) {
-        const entry = await transaction.contentEntry.create({
-          data: { type: "VIDEO", slug, title },
+    if (item.action === "unchanged") {
+      counts.unchanged += 1;
+      continue;
+    }
+
+    const outcome = await prisma.$transaction(
+      async (
+        transaction,
+      ): Promise<"created" | "updated" | "unchanged" | "protected"> => {
+        const { archive, slug, title, data, tags, note } = candidate;
+        const existing = await transaction.contentEntry.findUnique({
+          where: { type_slug: { type: "VIDEO", slug } },
+          include: { revisions: { orderBy: { version: "desc" }, take: 1 } },
         });
+        const currentAction = classifyManagedSync(
+          existing
+            ? {
+                archivedAt: existing.archivedAt,
+                publishedRevisionId: existing.publishedRevisionId,
+                latestData: existing.revisions[0]?.data ?? null,
+              }
+            : null,
+          data,
+        );
+        if (currentAction === "protected") return "protected";
+        if (currentAction === "unchanged") return "unchanged";
+        if (currentAction === "create") {
+          const entry = await transaction.contentEntry.create({
+            data: { type: "VIDEO", slug, title },
+          });
+          const revision = await transaction.contentRevision.create({
+            data: {
+              entryId: entry.id,
+              version: 1,
+              data: data as Prisma.InputJsonValue,
+              note,
+              year: data.year,
+              kind: data.kind,
+              tags,
+              submittedAt: new Date(),
+              publishedAt: new Date(),
+              createdById: admin!.id,
+            },
+          });
+          await transaction.contentEntry.update({
+            where: { id: entry.id },
+            data: {
+              publishedRevisionId: revision.id,
+              publishedYear: data.year,
+              publishedKind: data.kind,
+              publishedTags: tags,
+            },
+          });
+          return "created";
+        }
+        if (!existing)
+          throw new Error(`${slug} 状态发生变化，请重新运行试运行`);
         const revision = await transaction.contentRevision.create({
           data: {
-            entryId: entry.id,
-            version: 1,
+            entryId: existing.id,
+            version: (existing.revisions[0]?.version || 0) + 1,
             data: data as Prisma.InputJsonValue,
-            note: `同步哔哩哔哩直播回放 ${archive.month}`,
+            note,
             year: data.year,
             kind: data.kind,
             tags,
@@ -323,61 +451,44 @@ async function main() {
           },
         });
         await transaction.contentEntry.update({
-          where: { id: entry.id },
+          where: { id: existing.id },
           data: {
+            title,
             publishedRevisionId: revision.id,
             publishedYear: data.year,
             publishedKind: data.kind,
             publishedTags: tags,
+            archivedAt: null,
           },
         });
-        return "created" as const;
-      }
-      const revision = await transaction.contentRevision.create({
-        data: {
-          entryId: existing.id,
-          version: (existing.revisions[0]?.version || 0) + 1,
-          data: data as Prisma.InputJsonValue,
-          note: `同步哔哩哔哩直播回放 ${archive.month}`,
-          year: data.year,
-          kind: data.kind,
-          tags,
-          submittedAt: new Date(),
-          publishedAt: new Date(),
-          createdById: admin!.id,
-        },
-      });
-      await transaction.contentEntry.update({
-        where: { id: existing.id },
-        data: {
-          title,
-          publishedRevisionId: revision.id,
-          publishedYear: data.year,
-          publishedKind: data.kind,
-          publishedTags: tags,
-          archivedAt: null,
-        },
-      });
-      return "updated" as const;
-    });
+        return "updated";
+      },
+    );
     counts[outcome] += 1;
   }
 
   const revalidateUrl = process.env.REVALIDATE_URL;
-  if (!dryRun && revalidateUrl) {
-    await fetch(revalidateUrl, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${process.env.REVALIDATE_SECRET || ""}`,
-      },
-      body: JSON.stringify({ paths: ["/", "/videos"] }),
-    }).catch(() => undefined);
+  if (revalidateUrl && counts.created + counts.updated > 0) {
+    try {
+      const response = await fetch(revalidateUrl, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${process.env.REVALIDATE_SECRET || ""}`,
+        },
+        body: JSON.stringify({ paths: ["/", "/videos"] }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok)
+        console.warn(`公开页面缓存刷新返回 HTTP ${response.status}`);
+    } catch (error) {
+      console.warn(
+        `公开页面缓存刷新失败：${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
   console.log(
-    dryRun
-      ? `试运行通过：${archives.length} 条直播回放，月份分布 ${JSON.stringify(monthCounts)}`
-      : `同步完成：${archives.length} 条，创建 ${counts.created}，更新 ${counts.updated}，未变化 ${counts.unchanged}。`,
+    `同步完成：来源 ${archives.length} 条，创建 ${counts.created}，更新 ${counts.updated}，未变化 ${counts.unchanged}，受保护跳过 ${counts.protected}。`,
   );
 }
 

@@ -3,9 +3,14 @@ import {
   bilibiliSourcesSchema,
   normalizeBilibiliPlayerUrl,
   parseContentData,
+  type ContentDataMap,
   type StageSourceConfig,
 } from "@liting/contracts";
-import { isDeepStrictEqual } from "node:util";
+import {
+  assertAutoCreateLimit,
+  classifyManagedSync,
+  type ManagedSyncSnapshot,
+} from "../src/content/bilibili-managed.js";
 import { fetchBilibiliJson } from "./bilibili-http.js";
 
 const prisma = new PrismaClient();
@@ -27,6 +32,17 @@ type VideoDetail = {
   pubdate: number;
   owner: { mid: number; name: string };
   pages: Array<{ cid: number; page: number }>;
+};
+
+type StageCandidate = {
+  archive: Archive;
+  slug: string;
+  title: string;
+  data: ContentDataMap["STAGE"];
+  year: number;
+  kind: string;
+  tags: string[];
+  note: string;
 };
 
 const sleep = (milliseconds: number) =>
@@ -263,6 +279,7 @@ function summaryFor(
 
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
+  const allowOverLimit = process.argv.includes("--allow-over-limit");
   const setting = await prisma.siteSetting.findUnique({
     where: { key: "bilibiliSources" },
   });
@@ -288,8 +305,8 @@ async function main() {
   const archives = await collectArchives(sources);
   const details = await fetchDetails(archives);
   const checkedAt = shanghaiDate(Math.floor(Date.now() / 1000));
-  const counts = { validated: 0, created: 0, updated: 0, unchanged: 0 };
-  const detailPaths = ["/", "/stages", "/sitemap.xml"];
+  const counts = { created: 0, updated: 0, unchanged: 0, protected: 0 };
+  const candidates: StageCandidate[] = [];
 
   for (const [index, archive] of archives.entries()) {
     const detail = details[index]!;
@@ -348,34 +365,162 @@ async function main() {
     const kind = data.appearance;
     const tags = data.tags;
     const note = `同步哔哩哔哩「${archive.source.name}」全部直拍`;
+    candidates.push({
+      archive,
+      slug,
+      title,
+      data,
+      year,
+      kind,
+      tags,
+      note,
+    });
+  }
 
-    if (dryRun) {
-      counts.validated += 1;
+  const existingEntries = await prisma.contentEntry.findMany({
+    where: { type: "STAGE", slug: { in: candidates.map((item) => item.slug) } },
+    include: { revisions: { orderBy: { version: "desc" }, take: 1 } },
+  });
+  const existingBySlug = new Map(
+    existingEntries.map((entry) => [entry.slug, entry]),
+  );
+  const planned = candidates.map((candidate) => {
+    const existing = existingBySlug.get(candidate.slug);
+    const snapshot: ManagedSyncSnapshot = existing
+      ? {
+          archivedAt: existing.archivedAt,
+          publishedRevisionId: existing.publishedRevisionId,
+          latestData: existing.revisions[0]?.data ?? null,
+        }
+      : null;
+    return {
+      candidate,
+      action: classifyManagedSync(snapshot, candidate.data),
+      protectedReason:
+        existing?.archivedAt !== null && existing?.archivedAt !== undefined
+          ? "已归档"
+          : existing && existing.publishedRevisionId === null
+            ? "已下线"
+            : null,
+    };
+  });
+
+  if (dryRun) {
+    const labels = {
+      create: "NEW",
+      update: "UPDATE",
+      unchanged: "UNCHANGED",
+      protected: "PROTECTED",
+    } as const;
+    for (const [index, item] of planned.entries()) {
+      const { candidate, action } = item;
+      if (action === "create") counts.created += 1;
+      if (action === "update") counts.updated += 1;
+      if (action === "unchanged") counts.unchanged += 1;
+      if (action === "protected") counts.protected += 1;
       console.log(
-        `${String(index + 1).padStart(2, "0")} | ${date} | ${kind} | ${title} | ${archive.bvid} | ${owner}`,
+        `${String(index + 1).padStart(2, "0")} | ${labels[action]} | ${candidate.data.date} | ${candidate.kind} | ${candidate.title} | ${candidate.archive.bvid} | ${candidate.data.clips[0]?.credit ?? ""}`,
+      );
+    }
+    console.log(
+      `试运行通过：数据库配置来源共 ${planned.length} 条直拍；将新增 ${counts.created}，更新 ${counts.updated}，未变化 ${counts.unchanged}，受保护跳过 ${counts.protected}。`,
+    );
+    if (counts.created > 0) {
+      console.log(`新增数量：${counts.created}（每轮自动发布上限 20 条）`);
+    }
+    return;
+  }
+
+  assertAutoCreateLimit(
+    planned.filter((item) => item.action === "create").length,
+    allowOverLimit,
+  );
+  const detailPaths = ["/", "/stages", "/sitemap.xml"];
+
+  for (const item of planned) {
+    const candidate = item.candidate;
+    if (item.action === "protected") {
+      counts.protected += 1;
+      console.log(
+        `受保护跳过：${candidate.archive.bvid} | ${item.protectedReason ?? "受保护"} | ${candidate.title}`,
       );
       continue;
     }
+    if (item.action === "unchanged") {
+      counts.unchanged += 1;
+      continue;
+    }
 
-    const outcome = await prisma.$transaction(async (transaction) => {
-      const existing = await transaction.contentEntry.findUnique({
-        where: { type_slug: { type: "STAGE", slug } },
-        include: { revisions: { orderBy: { version: "desc" }, take: 1 } },
-      });
-      if (
-        existing?.revisions[0] &&
-        isDeepStrictEqual(existing.revisions[0].data, data)
-      ) {
-        return "unchanged" as const;
-      }
-      if (!existing) {
-        const entry = await transaction.contentEntry.create({
-          data: { type: "STAGE", slug, title },
+    const outcome = await prisma.$transaction(
+      async (
+        transaction,
+      ): Promise<"created" | "updated" | "unchanged" | "protected"> => {
+        const { archive, slug, title, data, year, kind, tags, note } =
+          candidate;
+        const existing = await transaction.contentEntry.findUnique({
+          where: { type_slug: { type: "STAGE", slug } },
+          include: { revisions: { orderBy: { version: "desc" }, take: 1 } },
         });
+        const currentAction = classifyManagedSync(
+          existing
+            ? {
+                archivedAt: existing.archivedAt,
+                publishedRevisionId: existing.publishedRevisionId,
+                latestData: existing.revisions[0]?.data ?? null,
+              }
+            : null,
+          data,
+        );
+        if (currentAction === "protected") return "protected";
+        if (currentAction === "unchanged") return "unchanged";
+        if (currentAction === "create") {
+          const entry = await transaction.contentEntry.create({
+            data: { type: "STAGE", slug, title },
+          });
+          const revision = await transaction.contentRevision.create({
+            data: {
+              entryId: entry.id,
+              version: 1,
+              data: data as Prisma.InputJsonValue,
+              note,
+              year,
+              kind,
+              tags,
+              submittedAt: new Date(),
+              publishedAt: new Date(),
+              createdById: admin!.id,
+            },
+          });
+          await transaction.contentEntry.update({
+            where: { id: entry.id },
+            data: {
+              publishedRevisionId: revision.id,
+              publishedYear: year,
+              publishedKind: kind,
+              publishedTags: tags,
+            },
+          });
+          await transaction.auditLog.create({
+            data: {
+              actorId: admin!.id,
+              action: "content.bilibili_import.create",
+              entityType: "ContentEntry",
+              entityId: entry.id,
+              metadata: {
+                bvid: archive.bvid,
+                mid: archive.source.mid,
+                source: archive.source.name,
+              },
+            },
+          });
+          return "created";
+        }
+        if (!existing)
+          throw new Error(`${slug} 状态发生变化，请重新运行试运行`);
         const revision = await transaction.contentRevision.create({
           data: {
-            entryId: entry.id,
-            version: 1,
+            entryId: existing.id,
+            version: (existing.revisions[0]?.version || 0) + 1,
             data: data as Prisma.InputJsonValue,
             note,
             year,
@@ -387,76 +532,41 @@ async function main() {
           },
         });
         await transaction.contentEntry.update({
-          where: { id: entry.id },
+          where: { id: existing.id },
           data: {
+            title,
             publishedRevisionId: revision.id,
             publishedYear: year,
             publishedKind: kind,
             publishedTags: tags,
+            archivedAt: null,
           },
         });
         await transaction.auditLog.create({
           data: {
             actorId: admin!.id,
-            action: "content.bilibili_import.create",
+            action: "content.bilibili_import.update",
             entityType: "ContentEntry",
-            entityId: entry.id,
+            entityId: existing.id,
             metadata: {
               bvid: archive.bvid,
               mid: archive.source.mid,
               source: archive.source.name,
+              version: revision.version,
             },
           },
         });
-        return "created" as const;
-      }
-      const revision = await transaction.contentRevision.create({
-        data: {
-          entryId: existing.id,
-          version: (existing.revisions[0]?.version || 0) + 1,
-          data: data as Prisma.InputJsonValue,
-          note,
-          year,
-          kind,
-          tags,
-          submittedAt: new Date(),
-          publishedAt: new Date(),
-          createdById: admin!.id,
-        },
-      });
-      await transaction.contentEntry.update({
-        where: { id: existing.id },
-        data: {
-          title,
-          publishedRevisionId: revision.id,
-          publishedYear: year,
-          publishedKind: kind,
-          publishedTags: tags,
-          archivedAt: null,
-        },
-      });
-      await transaction.auditLog.create({
-        data: {
-          actorId: admin!.id,
-          action: "content.bilibili_import.update",
-          entityType: "ContentEntry",
-          entityId: existing.id,
-          metadata: {
-            bvid: archive.bvid,
-            mid: archive.source.mid,
-            source: archive.source.name,
-            version: revision.version,
-          },
-        },
-      });
-      return "updated" as const;
-    });
+        return "updated";
+      },
+    );
     counts[outcome] += 1;
-    detailPaths.push(`/stages/${slug}`);
+    if (outcome === "created" || outcome === "updated") {
+      detailPaths.push(`/stages/${candidate.slug}`);
+    }
   }
 
   const revalidateUrl = process.env.REVALIDATE_URL;
-  if (!dryRun && revalidateUrl) {
+  if (revalidateUrl && counts.created + counts.updated > 0) {
     try {
       const response = await fetch(revalidateUrl, {
         method: "POST",
@@ -477,9 +587,7 @@ async function main() {
   }
 
   console.log(
-    dryRun
-      ? `试运行通过：数据库配置来源共 ${archives.length} 条直拍通过内容契约。`
-      : `同步完成：接口 ${archives.length} 条，创建 ${counts.created}，更新 ${counts.updated}，未变化 ${counts.unchanged}。`,
+    `同步完成：来源 ${archives.length} 条，创建 ${counts.created}，更新 ${counts.updated}，未变化 ${counts.unchanged}，受保护跳过 ${counts.protected}。`,
   );
 }
 
