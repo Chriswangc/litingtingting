@@ -6,12 +6,9 @@ import {
   type VideoSourceConfig,
 } from "@liting/contracts";
 import { isDeepStrictEqual } from "node:util";
+import { fetchBilibiliJson } from "./bilibili-http.js";
 
 const prisma = new PrismaClient();
-const headers = {
-  "user-agent": "Mozilla/5.0",
-  referer: "https://space.bilibili.com/259689/lists",
-};
 
 type LiveArchive = {
   bvid: string;
@@ -33,30 +30,6 @@ type VideoDetail = {
 
 const sleep = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
-
-async function fetchJson<T>(url: string): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= 3; attempt += 1) {
-    try {
-      const response = await fetch(url, {
-        headers,
-        signal: AbortSignal.timeout(15_000),
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const body = (await response.json()) as {
-        code: number;
-        message: string;
-        data: T;
-      };
-      if (body.code !== 0) throw new Error(`${body.code}: ${body.message}`);
-      return body.data;
-    } catch (error) {
-      lastError = error;
-      if (attempt < 3) await sleep(attempt * 500);
-    }
-  }
-  throw lastError;
-}
 
 function monthFromTitle(title: string) {
   const match = title
@@ -80,7 +53,7 @@ async function fetchCollection(collection: VideoSourceConfig) {
     }).toString();
     return url.toString();
   };
-  const first = await fetchJson<{
+  const first = await fetchBilibiliJson<{
     archives: Array<{
       bvid: string;
       title: string;
@@ -92,7 +65,7 @@ async function fetchCollection(collection: VideoSourceConfig) {
   const pageCount = Math.ceil(first.meta.total / pageSize);
   const remaining = await Promise.all(
     Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) =>
-      fetchJson<typeof first>(urlFor(index + 2)),
+      fetchBilibiliJson<typeof first>(urlFor(index + 2)),
     ),
   );
   const archives = [first, ...remaining].flatMap((page) => page.archives);
@@ -121,7 +94,7 @@ async function fetchSeries(source: VideoSourceConfig) {
     }).toString();
     return url.toString();
   };
-  const first = await fetchJson<{
+  const first = await fetchBilibiliJson<{
     archives: Array<{
       bvid: string;
       title: string;
@@ -133,7 +106,7 @@ async function fetchSeries(source: VideoSourceConfig) {
   const pageCount = Math.ceil(first.page.total / 30);
   const remaining = await Promise.all(
     Array.from({ length: Math.max(0, pageCount - 1) }, (_, index) =>
-      fetchJson<typeof first>(urlFor(index + 2)),
+      fetchBilibiliJson<typeof first>(urlFor(index + 2)),
     ),
   );
   return [first, ...remaining]
@@ -182,11 +155,11 @@ async function fetchDetails(archives: LiveArchive[]) {
       cursor += 1;
       const archive = archives[index]!;
       const url = `https://api.bilibili.com/x/web-interface/view?${new URLSearchParams({ bvid: archive.bvid })}`;
-      details[index] = await fetchJson<VideoDetail>(url);
-      await sleep(100);
+      details[index] = await fetchBilibiliJson<VideoDetail>(url);
+      await sleep(300);
     }
   }
-  await Promise.all(Array.from({ length: 4 }, worker));
+  await Promise.all(Array.from({ length: 2 }, worker));
   return details;
 }
 
